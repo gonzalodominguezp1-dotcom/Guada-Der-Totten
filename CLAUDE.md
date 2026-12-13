@@ -49,6 +49,27 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   assets/npc/cara.png) se queda quieto y con [F] le quitas el "calzoncillo"; con el pepino aparece la estatua del culo:
   10 muertes cerca con "zurraspa_pap" y luego [F] para meterle el pepino. Especiales (panzer, npc)
   no cuentan en la ronda (round_manager.spawn_special); zombies lejos/atascados reaparecen.
+- Easter egg final (`scripts/quest.gd`, nodo "Quest" de main): objetos de misión en
+  `quest.items` (modelos y nombres en `scripts/quest_items.gd`; `main.collect_part` los desvía a
+  la quest). Tres cadenas independientes:
+  1) Triger: al meter el pepino la estatua da la "leche" (granada [Q], `scripts/milk_grenade.gd`,
+     vuelve al bolsillo si falla) → coche de Triger (`TrigerCar`, ~100 m pasado L'Antica en la
+     isla "oeste") → special "triger" (Panzer con ojo) → suelta "ojo".
+  2) Lito: cabina (`PhoneBooth`) en la Plaza Consistorial → "vino" en una mesa de la plaza →
+     teléfono → pelea en el centro de la plaza (special "rival" + zombies; si juegas con Duyu
+     pasas a ser Lito, si no Lito te ayuda: `scripts/ally.gd`) → "bandera".
+  3) Vaca: "vaca_juguete" en la estantería de la casa de Wawa (prefab "casa_wawa", Segundo
+     Guada) → altar de almas (`scripts/soul_altar.gd`) en la pista del Tuto (patio del IES,
+     `town.school_court_center`) → "vaca_patetica" → altar delante de la iglesia (prefab
+     "iglesia", isla y zona "iglesia" desde la Calle Egido) → "vaca_sagrada".
+  Final: puerta del Ayuntamiento (`AytoDoor`) con ojo+bandera+vaca → patio (nivel aparte,
+  `scripts/boss_arena.gd`, zona de spawns "salva") → Salva (`scripts/salva_boss.gd`): cae del
+  cielo en calzoncillos de corazones, leche (charcos que frenan: `player.slow_t`), pisotón y
+  culetazo; solo le hace daño lo que da en el ombligo. Decidido: NO hay desnudos ni
+  contenido sexual de Salva (persona real). Personajes: Duyu, Yuintas, Señor Peralta, Diablo
+  (`scripts/character_select.gd`, no sale con -s). Prueba: `tests/quest_test.gd`.
+- Islas extra pegadas al recorte (`EXTRA_ISLANDS` del conversor): "oeste" (avenida pasado
+  L'Antica) e "iglesia". Los muros invisibles del borde se abren donde se tocan dos recuadros.
 - Edificios a mano sin interior (Sala Groove nº 6) en `scripts/landmarks.gd`; su posición
   aproximada está en `EXTRA_PREFABS` de `tools/osm_to_json.py`. Plazuelas (acera ensanchada)
   delante de Casa de la Juventud y Hogar del Mayor.
@@ -71,5 +92,5 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
 - Sonidos: `python3 tools/make_sounds.py assets/sounds` (sintetizados).
 - Prueba: `godot --headless --path . --import` y luego
   `godot --headless --path . -s tests/smoke_test.gd --fixed-fps 60` → debe acabar en "RESULTADO: OK"
-  (tarda bastantes minutos). También `tests/loadout_test.gd` y `tests/bus_ride.gd`.
+  (tarda bastantes minutos). También `tests/loadout_test.gd`, `tests/quest_test.gd` y `tests/bus_ride.gd`.
 - Capturas: xvfb-run + `--rendering-method gl_compatibility`.

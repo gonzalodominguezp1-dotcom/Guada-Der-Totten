@@ -61,6 +61,8 @@ var slide: Node3D
 var heartbeat_cd := 0.0
 var puddle_cd := 0.0
 var riding_bus := false        # en el autobús en marcha: lo mueve el bus
+var slow_t := 0.0              # pisando leche de Salva: vas más lento
+var character_name := "Duyu"   # protagonista elegido
 var nuclear_cd := 0.0          # Defecación Nuclear (cañón dorado)
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 
@@ -333,7 +335,8 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var sprinting := Input.is_action_pressed("sprint") and input_dir.y < -0.1 and aim < 0.5 and not reloading and not drinking
-	var spd := (SPRINT_SPEED if sprinting else WALK_SPEED) * lerpf(1.0, 0.6, aim) * (0.7 if drinking else 1.0)
+	slow_t -= delta
+	var spd := (SPRINT_SPEED if sprinting else WALK_SPEED) * lerpf(1.0, 0.6, aim) * (0.7 if drinking else 1.0) * (0.45 if slow_t > 0.0 else 1.0)
 	var k := clampf((12.0 if is_on_floor() else 3.0) * delta, 0.0, 1.0)
 	velocity.x = lerpf(velocity.x, dir.x * spd, k)
 	velocity.z = lerpf(velocity.z, dir.z * spd, k)

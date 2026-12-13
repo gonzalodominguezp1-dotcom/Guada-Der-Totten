@@ -6,6 +6,7 @@ const TownGenerator = preload("res://scripts/town_generator.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const RoundManagerScript = preload("res://scripts/round_manager.gd")
 const HudScript = preload("res://scripts/hud.gd")
+const QuestScript = preload("res://scripts/quest.gd")
 
 const TOWN_JSON := "res://data/town.json"
 const POWERUP_TIME := 30.0
@@ -17,6 +18,7 @@ var rounds: Node
 var flicker_t := 0.0
 var powerups := {}   # nombre -> segundos restantes
 var parts := {}      # piezas del Cañón de Zurraspa conseguidas
+var quest: Node      # easter egg final (Triger, Lito, la vaca y Salva)
 var env: Environment
 var in_tanatorio := false
 var current_level = null     # null = pueblo; si no, tanatorio o skatepark
@@ -61,6 +63,10 @@ func _ready() -> void:
 	rounds.name = "Rounds"
 	add_child(rounds)
 	rounds.setup(player, town, hud, self)
+	quest = QuestScript.new()
+	quest.name = "Quest"
+	add_child(quest)
+	quest.setup(self)
 	rounds.start()
 	Sfx.loop_2d("wind_loop", -18.0)
 
@@ -69,7 +75,7 @@ func _process(delta: float) -> void:
 	flicker_t += delta
 	if player:
 		var lvl = null
-		for l in [town.tanatorio, town.skatepark]:
+		for l in [town.tanatorio, town.skatepark, quest.arena if quest else null]:
 			if l and l.contains(player.global_position):
 				lvl = l
 		if lvl != current_level:
@@ -95,8 +101,8 @@ func _set_level(lvl) -> void:
 	current_level = lvl
 	for c in town.get_children():
 		if c is Node3D:
-			c.visible = (c == lvl) if lvl != null else not (c == town.tanatorio or c == town.skatepark)
-	set_tanatorio_mood(lvl != null and lvl == town.tanatorio)
+			c.visible = (c == lvl) if lvl != null else not (c == town.tanatorio or c == town.skatepark or (quest and c == quest.arena))
+	set_tanatorio_mood(lvl != null and (lvl == town.tanatorio or (quest and lvl == quest.arena)))
 	if lvl != null and lvl == town.skatepark:
 		lvl.on_enter()
 
@@ -129,6 +135,9 @@ func set_travel_fog(on: bool) -> void:
 # ---------------------------------------------------------------- power-ups
 
 func collect_part(part: String) -> void:
+	if quest and quest.handles(part):
+		quest.give(part)
+		return
 	parts[part] = true
 	var names := {"calzoncillo": "EL CALZONCILLO SUCIO", "tele": "LA TELE DE TUBO", "canon": "EL CAÑÓN", "pepino": "EL PEPINO"}
 	hud.announce("¡Has encontrado %s!" % names.get(part, part))
@@ -139,6 +148,8 @@ func collect_part(part: String) -> void:
 func on_zombie_killed(z) -> void:
 	if town.skatepark:
 		town.skatepark.on_zombie_killed(z, player)
+	if quest:
+		quest.on_zombie_killed(z)
 
 
 func instakill_active() -> bool:
@@ -191,6 +202,7 @@ func _setup_input() -> void:
 	_add_key("interact", KEY_F)
 	_add_key("melee", KEY_V)
 	_add_key("zurraspa_special", KEY_G)
+	_add_key("throw_grenade", KEY_Q)
 	_add_key("weapon_1", KEY_1)
 	_add_key("weapon_2", KEY_2)
 	_add_mouse("shoot", MOUSE_BUTTON_LEFT)

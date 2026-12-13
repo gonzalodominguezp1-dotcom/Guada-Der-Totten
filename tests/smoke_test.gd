@@ -210,8 +210,9 @@ func _process(_delta: float) -> bool:
 		# zonas, piezas y Cañón de Zurraspa
 		var map: RID = t.nav_region.get_navigation_map()
 		var start: Vector3 = t.bar.to_global(Vector3(0.0, 0.0, 3.0))
-		check(t.zone_doors.size() == 3, "3 puertas de escombros entre zonas (%d)" % t.zone_doors.size())
-		var parts := get_nodes_in_group("parts")
+		check(t.zone_doors.size() == 4, "4 puertas de escombros entre zonas (%d)" % t.zone_doors.size())
+		# solo las piezas del cañón (las de la quest final van aparte: vino, vaca...)
+		var parts := get_nodes_in_group("parts").filter(func(pt): return not main.quest.handles(pt.part))
 		check(parts.size() == 1, "el cañón está en el bazar (%d piezas sueltas)" % parts.size())
 		for pt in parts:
 			var goal: Vector3 = pt.global_position
@@ -248,6 +249,15 @@ func _process(_delta: float) -> bool:
 	if frame == 2710 + 150:
 		var wb = log_lines[0]
 		check(wb.built, "se monta el Cañón de Zurraspa")
+		# se llega andando a los sitios del easter egg final (islas pegadas al recorte)
+		var ay: Node3D = t.landmark_nodes["ayuntamiento"]
+		for spot in [[t.bar.to_global(Vector3(0.0, 0.0, 3.0)), main.quest.triger_car.global_transform * Vector3(0, 0, 4.5), "el coche de Triger"],
+				[ay.to_global(Vector3(0, 0, 6)), main.quest.altars[1].global_position + Vector3(0, 0, 2.0), "el altar de la iglesia"],
+				[t.bar.to_global(Vector3(0.0, 0.0, 3.0)), main.quest.altars[0].global_position + Vector3(0, 0, 2.0), "el altar de la pista del Tuto"]]:
+			var g: Vector3 = spot[1]
+			var path2 := NavigationServer3D.map_get_path(t.nav_region.get_navigation_map(), spot[0], g, true)
+			var e2 := 999.0 if path2.is_empty() else Vector2(path2[path2.size() - 1].x, path2[path2.size() - 1].z).distance_to(Vector2(g.x, g.z))
+			check(e2 < 2.5, "se llega andando a %s (queda a %.1f m)" % [spot[2], e2])
 		wb.interact(p)
 		check(p.weapons.has("zurraspa"), "coger el Cañón de Zurraspa")
 		# a la plaza, mirando hacia el centro (lejos de paredes)

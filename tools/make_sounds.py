@@ -417,6 +417,74 @@ def bus_chime():
     return out
 
 
+
+def phone_ring():
+    # teléfono antiguo: dos ráfagas de timbre (bucle de 3 s)
+    d = 3.0
+    t = t_axis(d)
+    bell = (tone(950, d) + 0.6 * tone(1180, d)) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 20 * t)))
+    gate = ((t % 1.0) < 0.4) * (t < 2.0)
+    return bell * gate * 0.45
+
+
+def splash():
+    # cartón de leche reventando: chof + gotas
+    d = 0.9
+    t = t_axis(d)
+    chof = lowpass_fast(noise(d), 1800) * np.exp(-t * 9) * 1.6
+    drops = bandpass(noise(d), 1500, 4500) * np.exp(-t * 4) * (rng.uniform(0, 1, len(t)) > 0.997) * 6.0
+    return mix(chof, drops)
+
+
+def scream():
+    # grito ronco ("¡no toques mi coche!")
+    d = 1.6
+    t = t_axis(d)
+    f = lambda tt: 210 + 90 * np.sin(tt * 5) + 40 * np.sin(tt * 37)
+    v = tone(f, d, "saw") * (0.6 + 0.4 * np.sin(t * 23))
+    v = bandpass(v, 300, 2600) * np.clip(t / 0.05, 0, 1) * np.clip((d - t) / 0.3, 0, 1)
+    return v * 1.4 + bandpass(noise(d), 800, 3000) * 0.1 * np.exp(-t)
+
+
+def boss_roar():
+    # rugido gigante de Salva
+    d = 2.4
+    t = t_axis(d)
+    f = lambda tt: 70 + 30 * np.sin(tt * 3) + 12 * np.sin(tt * 41)
+    v = tone(f, d, "saw") * (0.7 + 0.3 * np.sin(t * 17))
+    v = lowpass_fast(v, 900) * np.clip(t / 0.15, 0, 1) * np.clip((d - t) / 0.6, 0, 1) * 1.4
+    grit = bandpass(noise(d), 200, 1500) * 0.5 * np.clip(t / 0.15, 0, 1) * np.clip((d - t) / 0.6, 0, 1)
+    return mix(v, grit)
+
+
+def whistle_fall():
+    # silbido de algo que cae del cielo
+    d = 1.8
+    t = t_axis(d)
+    return tone(lambda tt: 1800 - 1100 * (tt / d), d) * np.clip(t / 0.2, 0, 1) * 0.35
+
+
+def stomp():
+    # pisotón / culetazo: golpe muy grave
+    d = 1.2
+    t = t_axis(d)
+    thump = lowpass_fast(noise(d), 160) * np.exp(-t * 5) * 4.0
+    sub = tone(lambda tt: 50 * np.exp(-tt * 2) + 25, d) * np.exp(-t * 3) * 1.4
+    debris = bandpass(noise(d), 600, 3000) * np.exp(-t * 6) * 0.3
+    return mix(thump, sub, debris)
+
+
+def throw_whoosh():
+    d = 0.4
+    t = t_axis(d)
+    return bandpass(noise(d), 500, 2500) * np.sin(np.pi * t / d) * 0.7
+
+
+def victory():
+    # fanfarria final
+    return jingle_notes([72, 76, 79, 84, None, 79, 84, 88], step=0.2, wave_shape="square")
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/sounds"
     os.makedirs(out, exist_ok=True)
@@ -453,6 +521,14 @@ def main():
         "bus_engine": bus_engine(),
         "bus_doors": bus_doors(),
         "bus_chime": bus_chime(),
+        "phone_ring": phone_ring(),
+        "splash": splash(),
+        "scream": scream(),
+        "boss_roar": boss_roar(),
+        "whistle_fall": whistle_fall(),
+        "stomp": stomp(),
+        "throw": throw_whoosh(),
+        "victory": victory(),
     }
     for i in range(6):
         sounds[f"zombie_moan_{i}"] = zombie_moan(10 + i, dur=1.4 + 0.3 * (i % 3), base=80 + 12 * i)

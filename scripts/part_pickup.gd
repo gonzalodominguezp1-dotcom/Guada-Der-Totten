@@ -2,6 +2,7 @@ extends Node3D
 ## Pieza del Cañón de Zurraspa tirada por el mapa. Brilla un poco y gira.
 
 const Weapons = preload("res://scripts/weapons.gd")
+const QuestItems = preload("res://scripts/quest_items.gd")
 const NAMES := {"calzoncillo": "el calzoncillo sucio", "tele": "la tele de tubo", "canon": "el cañón", "pepino": "el pepino"}
 
 var part := "calzoncillo"
@@ -12,7 +13,7 @@ var t := 0.0
 func _ready() -> void:
 	add_to_group("interactables")
 	add_to_group("parts")
-	model = Weapons.part_model(part, 1.0)
+	model = QuestItems.model(part) if QuestItems.is_quest(part) else Weapons.part_model(part, 1.0)
 	add_child(model)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.75, 0.35)
@@ -52,7 +53,7 @@ func can_interact(player) -> bool:
 
 
 func get_prompt(_player) -> String:
-	return "Mantén [F] para coger " + NAMES.get(part, part)
+	return "Mantén [F] para coger " + (QuestItems.NAMES[part].to_lower() if QuestItems.is_quest(part) else NAMES.get(part, part))
 
 
 func is_hold() -> bool:

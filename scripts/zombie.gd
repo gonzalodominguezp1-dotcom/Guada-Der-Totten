@@ -64,6 +64,8 @@ var moan_cd := 0.0
 var head_tilt := 0.0
 var special := ""            # "" normal, "panzer" (L'Antica) o "npc" (skatepark)
 var stripped := false        # npc: ya le has quitado los calzoncillos
+var no_drop := false         # especiales que no sueltan nada (los del jefe final)
+var nametag := ""            # nombre encima de la cabeza (Triger, el rival de Lito...)
 var attack_damage := ATTACK_DAMAGE
 var stuck_t := 0.0
 var progress_t := 0.0
@@ -807,7 +809,35 @@ func apply_dirty(duration: float) -> void:
 ## Enemigos especiales: el Panzer de L'Antica y el NPC del skatepark
 func _setup_special() -> void:
 	var cap: CapsuleShape3D = col_shape.shape
-	if special == "panzer":
+	if nametag != "":
+		var tag := Label3D.new()
+		tag.text = nametag
+		tag.font_size = 48
+		tag.pixel_size = 0.006
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.modulate = Color(1.0, 0.85, 0.3)
+		tag.outline_size = 10
+		tag.outline_modulate = Color.BLACK
+		tag.no_depth_test = true
+		tag.position.y = 3.3 if (special == "panzer" or special == "triger") else 2.9
+		add_child(tag)
+	if special == "rival":
+		# el rival de Lito: un tío enorme en camiseta de tirantes
+		visual.scale = Vector3(1.3, 1.3, 1.3)
+		cap.radius = 0.5
+		cap.height = 2.4
+		col_shape.position.y = 1.2
+		attack_damage = 45.0
+		var shirt := StandardMaterial3D.new()
+		shirt.albedo_color = Color(0.92, 0.92, 0.9)
+		var parent0: Node3D = spine if spine else visual
+		_boxm(parent0, Vector3(0.48, 0.5, 0.3), Vector3(0, (0.0 if spine else 1.2) + 0.3, 0), shirt)
+		if head:
+			var hair := StandardMaterial3D.new()
+			hair.albedo_color = Color(0.05, 0.04, 0.03)
+			_boxm(head, Vector3(0.24, 0.06, 0.26), Vector3(0, 0.15, 0), hair)
+		return
+	if special == "panzer" or special == "triger":
 		visual.scale = Vector3(1.35, 1.35, 1.35)
 		cap.radius = 0.5
 		cap.height = 2.5
@@ -832,6 +862,31 @@ func _setup_special() -> void:
 		_boxm(hparent, Vector3(0.22, 0.05, 0.02), Vector3(0, hy + 0.1, -0.16), visor)
 		var tank := _boxm(parent, Vector3(0.36, 0.5, 0.2), Vector3(0, y0 + 0.3, 0.3), steel)
 		tank.name = "mochila"
+		if special == "triger":
+			# Triger: un ojo loco enorme y verde en el casco
+			var eye_w := StandardMaterial3D.new()
+			eye_w.albedo_color = Color(0.95, 0.93, 0.88)
+			var eye_g := StandardMaterial3D.new()
+			eye_g.albedo_color = Color(0.1, 0.9, 0.2)
+			eye_g.emission_enabled = true
+			eye_g.emission = Color(0.1, 0.9, 0.2)
+			eye_g.emission_energy_multiplier = 2.5
+			var ew := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.11
+			sm.height = 0.22
+			ew.mesh = sm
+			ew.material_override = eye_w
+			ew.position = Vector3(0.07, hy + 0.08, -0.17)
+			hparent.add_child(ew)
+			var ep := MeshInstance3D.new()
+			var sp2 := SphereMesh.new()
+			sp2.radius = 0.05
+			sp2.height = 0.1
+			ep.mesh = sp2
+			ep.material_override = eye_g
+			ep.position = Vector3(0.09, hy + 0.1, -0.26)
+			hparent.add_child(ep)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.45, 0.1)
 		l.light_energy = 1.2

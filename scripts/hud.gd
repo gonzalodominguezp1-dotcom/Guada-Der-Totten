@@ -39,6 +39,15 @@ const PERK_COLORS := {"quick_revive": Color(0.35, 0.75, 1.0), "juggernog": Color
 	"speed_cola": Color(0.25, 0.9, 0.3), "double_tap": Color(1.0, 0.65, 0.1)}
 
 
+var quest_label: Label
+var subtitle_label: Label
+var sub_tween: Tween
+var char_label: Label
+var boss_box: VBoxContainer
+var boss_name: Label
+var boss_bar: ProgressBar
+
+
 func _ready() -> void:
 	root = Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -153,6 +162,50 @@ func _ready() -> void:
 	parts_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	parts_label.visible = false
 
+	# misiones del easter egg final (debajo de las piezas del cañón)
+	quest_label = _label(19, Color(0.75, 0.9, 1.0))
+	quest_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
+	quest_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	quest_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	quest_label.position.y += 120
+	quest_label.visible = false
+
+	# subtítulos de los diálogos (abajo, centrados)
+	subtitle_label = _label(28, Color(1, 1, 1))
+	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle_label.custom_minimum_size = Vector2(1000, 0)
+	subtitle_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 110)
+	subtitle_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	subtitle_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	subtitle_label.modulate.a = 0.0
+
+	# personaje con el que juegas
+	char_label = _label(22, Color(0.9, 0.9, 0.9))
+	char_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 24)
+	char_label.position.y += 40
+
+	# barra de vida del jefe
+	boss_box = VBoxContainer.new()
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(boss_box)
+	boss_name = _label(30, Color(1.0, 0.85, 0.85), boss_box)
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_bar = ProgressBar.new()
+	boss_bar.custom_minimum_size = Vector2(640, 22)
+	boss_bar.show_percentage = false
+	boss_bar.max_value = 1.0
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.75, 0.08, 0.06)
+	boss_bar.add_theme_stylebox_override("fill", fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.1, 0.02, 0.02, 0.8)
+	boss_bar.add_theme_stylebox_override("background", bg)
+	boss_box.add_child(boss_bar)
+	boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 70)
+	boss_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	boss_box.visible = false
+
 	hitmarker = _label(30, Color(1, 1, 1))
 	hitmarker.text = "✕"
 	hitmarker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -196,6 +249,32 @@ func set_parts(parts: Dictionary) -> void:
 		lines.append(("[X] " if parts.get(p[0], false) else "[  ] ") + p[1])
 	parts_label.text = "\n".join(lines)
 	parts_label.visible = true
+
+
+func set_quest(lines: Array) -> void:
+	quest_label.text = "\n".join(lines)
+	quest_label.visible = not lines.is_empty()
+
+
+## Diálogo: "QUIÉN: texto" abajo durante unos segundos
+func subtitle(who: String, text: String, secs := 4.0) -> void:
+	subtitle_label.text = ("%s: %s" % [who, text]) if who != "" else text
+	subtitle_label.modulate.a = 1.0
+	if sub_tween:
+		sub_tween.kill()
+	sub_tween = create_tween()
+	sub_tween.tween_interval(secs)
+	sub_tween.tween_property(subtitle_label, "modulate:a", 0.0, 0.5)
+
+
+func set_character(n: String) -> void:
+	char_label.text = n
+
+
+func set_boss(n: String, frac: float, on: bool) -> void:
+	boss_box.visible = on
+	boss_name.text = n
+	boss_bar.value = frac
 
 
 func set_crosshair_visible(v: bool) -> void:

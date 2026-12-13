@@ -139,16 +139,18 @@ func on_zombie_died(z) -> void:
 		game.on_zombie_killed(z)
 	if z.special != "":
 		# los especiales no cuentan en la ronda; sueltan su pieza
-		var part: String = {"panzer": "tele", "npc": "calzoncillo"}.get(z.special, "")
-		if z.special == "npc" and z.stripped:
+		var part: String = {"panzer": "tele", "npc": "calzoncillo", "triger": "ojo"}.get(z.special, "")
+		if (z.special == "npc" and z.stripped) or z.no_drop:
 			part = ""
+		if game and game.get("quest") and game.quest:
+			game.quest.on_special_died(z)
 		if part != "":
 			var pp = load("res://scripts/part_pickup.gd").new()
 			pp.part = part
 			get_parent().add_child(pp)
 			pp.global_position = Vector3(z.global_position.x, z.global_position.y + 0.6, z.global_position.z)
 			if hud:
-				hud.announce("¡%s ha soltado algo!" % ("EL PANZER" if z.special == "panzer" else "EL COLEGA"))
+				hud.announce("¡%s ha soltado algo!" % {"panzer": "EL PANZER", "npc": "EL COLEGA", "triger": "TRIGER"}.get(z.special, "ALGUIEN"))
 		return
 	alive = maxi(alive - 1, 0)
 	var last := to_spawn == 0 and alive == 0
@@ -186,16 +188,22 @@ func spawn_special(kind: String, pos: Vector3):
 	z.special = kind
 	z.player = player
 	z.manager = self
-	if kind == "panzer":
+	if kind == "panzer" or kind == "triger":
 		z.max_health = 6000.0 + 900.0 * round_num
-		z.speed = 1.6
+		z.speed = 1.6 if kind == "panzer" else 2.2
+		if kind == "triger":
+			z.nametag = "TRIGER"
+	elif kind == "rival":
+		z.max_health = 5000.0
+		z.speed = 3.6
+		z.runner = true
 	else:
 		z.max_health = 2500.0
 		z.speed = 3.4
 		z.runner = true
 	get_parent().add_child(z)
 	z.global_position = pos
-	if kind == "npc":
+	if kind == "npc" or kind == "rival" or kind == "triger":
 		z.skip_rise()
 	return z
 

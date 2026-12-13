@@ -58,6 +58,7 @@ var landmark_nodes := {}     # nombre del prefab -> nodo
 var portal_instituto = null
 var tanatorio = null         # nivel aparte (tanatorio.gd)
 var loadout_items: Array = []
+var school_court_center := Vector3.ZERO   # pista del Tuto (altar de la vaca)
 var skatepark = null         # nivel aparte (skatepark.gd), se llega por el portal de Segundo Guada
 var portal_segundo = null
 var tanatorio_data := {}
@@ -475,7 +476,7 @@ func _build_ground() -> void:
 	lawn.uv1_scale = Vector3(0.08, 0.08, 0.08)
 	lawn.roughness = 1.0
 	for il in islands:
-		_ground_tiles(il["rect"].grow(10.0), body, lawn)
+		_ground_tiles(il["rect"].grow(10.0), body, lawn if il["zone"] == "segundo" else null)
 	var area := bounds.grow(30.0)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -535,6 +536,7 @@ func _school_yards() -> void:
 		pm.size = sz
 		var mi := _mesh_node(self, pm, cm, Vector3(c.x, 0.03 + gy(c), c.y), false)
 		mi.rotation.y = -ax.angle()
+		school_court_center = Vector3(c.x, gy(c), c.y)
 
 
 ## Suelo troceado: el renderizador de Compatibilidad limita las luces por objeto.
@@ -553,6 +555,10 @@ func _ground_tiles(area: Rect2, body: StaticBody3D = null, gmat: Material = null
 	while x < area.end.x:
 		var z := area.position.y
 		while z < area.end.y:
+			# las islas pegadas al recorte principal no repiten el suelo que ya hay
+			if body != null and bounds.encloses(Rect2(x, z, GROUND_TILE, GROUND_TILE)):
+				z += GROUND_TILE
+				continue
 			if body == null:
 				var mi := _mesh_node(holder, pm, paver_mat, Vector3(x + GROUND_TILE * 0.5, 0.0, z + GROUND_TILE * 0.5), false)
 				mi.name = "t"
@@ -1002,6 +1008,10 @@ func _build_prefabs() -> void:
 					Interiors.colegio(lm, self)
 				"artes22":
 					Interiors.artes22(lm, self)
+				"casa_wawa":
+					Interiors.casa_wawa(lm, self)
+				"iglesia":
+					Interiors.iglesia(lm, self)
 				_:
 					Landmarks.build(pf["prefab"], lm, self)
 
@@ -1331,30 +1341,74 @@ func _tree_mesh() -> Mesh:
 
 
 func _build_boundary() -> void:
-	_boundary_walls(bounds)
+	var rects: Array = [bounds]
 	for il in islands:
-		_boundary_walls(il["rect"])
+		rects.append(il["rect"])
+	for k in rects.size():
+		_boundary_walls(rects[k], rects)
 
 
-func _boundary_walls(r: Rect2) -> void:
+## Muros invisibles en los lados del recuadro, salvo donde se pega otro
+## recuadro con detalle (las islas de la iglesia y del oeste de la avenida).
+func _boundary_walls(r: Rect2, all_rects: Array) -> void:
 	var body := StaticBody3D.new()
 	body.name = "LimiteMapa"
 	nav_region.add_child(body)
-	var c := r.get_center()
-	var y := gy(c)   # muros altos: valen aunque haya cuesta
-	var walls := [
-		[Vector3(c.x, y, r.position.y), Vector3(r.size.x + 2, 120, 1)],
-		[Vector3(c.x, y, r.end.y), Vector3(r.size.x + 2, 120, 1)],
-		[Vector3(r.position.x, y, c.y), Vector3(1, 120, r.size.y + 2)],
-		[Vector3(r.end.x, y, c.y), Vector3(1, 120, r.size.y + 2)],
+	var y := gy(r.get_center())   # muros altos: valen aunque haya cuesta
+	# lado: [fijo (x o z), eje variable (0 = x, 1 = z), desde, hasta, normal hacia fuera]
+	var sides := [
+		[r.position.y, 0, r.position.x, r.end.x, Vector2(0, -1)],
+		[r.end.y, 0, r.position.x, r.end.x, Vector2(0, 1)],
+		[r.position.x, 1, r.position.y, r.end.y, Vector2(-1, 0)],
+		[r.end.x, 1, r.position.y, r.end.y, Vector2(1, 0)],
 	]
-	for w in walls:
-		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = w[1]
-		cs.shape = box
-		cs.position = w[0]
-		body.add_child(cs)
+	for sd in sides:
+		var pieces: Array = [[float(sd[2]) - 1.0, float(sd[3]) + 1.0]]
+		for o in all_rects:
+			if o == r:
+				continue
+			var orr: Rect2 = o
+			# ¿el otro recuadro está justo al otro lado de este lado?
+			var fixed: float = sd[0]
+			var nrm: Vector2 = sd[4]
+			var probe := fixed + (nrm.x if sd[1] == 1 else nrm.y) * 1.5
+			var lo: float
+			var hi: float
+			if sd[1] == 0:
+				if probe < orr.position.y or probe > orr.end.y:
+					continue
+				lo = orr.position.x
+				hi = orr.end.x
+			else:
+				if probe < orr.position.x or probe > orr.end.x:
+					continue
+				lo = orr.position.y
+				hi = orr.end.y
+			var out: Array = []
+			for pc in pieces:
+				if hi <= pc[0] or lo >= pc[1]:
+					out.append(pc)
+					continue
+				if lo > pc[0]:
+					out.append([pc[0], lo])
+				if hi < pc[1]:
+					out.append([hi, pc[1]])
+			pieces = out
+		for pc in pieces:
+			var L: float = pc[1] - pc[0]
+			if L < 0.5:
+				continue
+			var mid: float = (pc[0] + pc[1]) * 0.5
+			var cs := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			cs.shape = box
+			if sd[1] == 0:
+				box.size = Vector3(L, 120, 1)
+				cs.position = Vector3(mid, y, sd[0])
+			else:
+				box.size = Vector3(1, 120, L)
+				cs.position = Vector3(sd[0], y, mid)
+			body.add_child(cs)
 
 
 # ---------------------------------------------------------------- jugabilidad
@@ -1563,8 +1617,16 @@ func _bake_navigation() -> void:
 		var pnm: NavigationMesh = nm.duplicate()
 		var sgd := NavigationMeshSourceGeometryData3D.new()
 		NavigationServer3D.parse_source_geometry_data(pnm, sgd, nav_region)
+		NavigationServer3D.map_set_edge_connection_margin(nav_region.get_navigation_map(), 1.6)
 		for il in islands:
 			var r: Rect2 = il["rect"]
+			# las islas pegadas al recorte se hornean justo hasta su borde, para que los
+			# bordes de las dos navmesh coincidan y se unan
+			if r.intersects(bounds):
+				if r.position.x < bounds.position.x and r.end.x > bounds.position.x:
+					r = Rect2(r.position, Vector2(bounds.position.x - r.position.x, r.size.y))
+				elif r.end.x > bounds.end.x and r.position.x < bounds.end.x:
+					r = Rect2(Vector2(bounds.end.x, r.position.y), Vector2(r.end.x - bounds.end.x, r.size.y))
 			var inm: NavigationMesh = pnm.duplicate()
 			var hmin := INF
 			var hmax := -INF

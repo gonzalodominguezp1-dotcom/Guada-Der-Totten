@@ -247,8 +247,10 @@ def main():
     def rel(p):
         return [round(p[0] - ox, 2), round(p[1] - oz, 2)]
 
-    islands = [(st["zone"], (st["center"][0] - ISLAND_HALF, st["center"][1] - ISLAND_HALF,
-                             st["center"][0] + ISLAND_HALF, st["center"][1] + ISLAND_HALF)) for st in BUS_STOPS if st.get("island")]
+    bus_islands = [(st["zone"], (st["center"][0] - ISLAND_HALF, st["center"][1] - ISLAND_HALF,
+                                 st["center"][0] + ISLAND_HALF, st["center"][1] + ISLAND_HALF)) for st in BUS_STOPS if st.get("island")]
+    extra_islands = [(ei["zone"], tuple(ei["rect"])) for ei in EXTRA_ISLANDS]
+    islands = bus_islands + extra_islands
     detail_rects = [crop] + [r for _z, r in islands]
 
     def in_crop(p, margin=0.0):
@@ -321,7 +323,7 @@ def main():
     for ex in EXTRA_PREFABS:
         if "front" in ex:
             f = rel(ex["front"])
-            if crop[0] - ox <= f[0] <= crop[2] - ox and crop[1] - oz <= f[1] <= crop[3] - oz:
+            if in_crop(ex["front"]):
                 pf = {"prefab": ex["prefab"]}
                 set_fixed(pf, f, ex["fwd"])
                 fixed.append(pf)
@@ -355,20 +357,20 @@ def main():
                 continue
             r = pl["rect"]
             for part in clip_polyline(pts, (r[0], r[1], r[2], r[3])):
-                part = clip_polyline(part, (crop[0] - 5, crop[1] - 5, crop[2] + 5, crop[3] + 5))
+                part = [q for dr in detail_rects for q in clip_polyline(part, (dr[0] - 5, dr[1] - 5, dr[2] + 5, dr[3] + 5))]
                 for pp in part:
                     playable.append({"zone": pl["zone"], "name": pl.get("street", tags.get("name", "")),
                                      "points": [rel(p) for p in pp], "width": HIGHWAY_WIDTHS[tags["highway"]]})
     # zonas de las paradas nuevas: todas las calles cerca de la parada y el
     # propio recorrido del autobús (para que la parada quede dentro de la zona)
     route, stops = bus_loop(ways, nodes, proj)
-    for zone, rr in islands:
+    for zone, rr in bus_islands:
         st_pos = next(st["center"] for st in BUS_STOPS if st["zone"] == zone)
         inner = (st_pos[0] - ISLAND_PLAY, st_pos[1] - ISLAND_PLAY, st_pos[0] + ISLAND_PLAY, st_pos[1] + ISLAND_PLAY)
         for part in clip_polyline(route, inner):
             if len(part) >= 2:
                 playable.append({"zone": zone, "name": "Ruta 726", "points": [rel(p) for p in part], "width": 6.0})
-    for zone, rr in islands:
+    for zone, rr in bus_islands:
         st_pos = next(st["center"] for st in BUS_STOPS if st["zone"] == zone)
         inner = (st_pos[0] - ISLAND_PLAY, st_pos[1] - ISLAND_PLAY, st_pos[0] + ISLAND_PLAY, st_pos[1] + ISLAND_PLAY)
         for wid, tags, refs in ways:
@@ -421,7 +423,7 @@ def main():
         fill_houses(buildings, streets, plazas, pois, [(r[0] - ox, r[1] - oz, r[2] - ox, r[3] - oz) for r in detail_rects], rng,
                     extra_obstacles=[pf["footprint"] for pf in prefabs] + [a["points"] for a in areas]
                     + [[rel(p) for p in poly] for poly in NO_FILL_AREAS],
-                    chalets=[(r[0] - ox, r[1] - oz, r[2] - ox, r[3] - oz) for _z, r in islands],
+                    chalets=[(r[0] - ox, r[1] - oz, r[2] - ox, r[3] - oz) for _z, r in bus_islands],
                     near=[pl["points"] for pl in playable] + [a["points"] + a["points"][:1] for a in areas])
 
     start = None
@@ -477,7 +479,8 @@ def main():
 
 PREFAB_SIZE = {"bar_chiqui": (15.0, 22.0), "bazar": (14.0, 11.0), "sala_groove": (13.0, 9.0),
                "lantica": (16.0, 10.0), "polideportivo": (46.0, 30.0), "ayuntamiento": (16.0, 12.4),
-               "instituto": (17.7, 67.9), "colegio": (30.2, 17.9), "artes22": (11.0, 10.0)}  # ancho, fondo (m)
+               "instituto": (17.7, 67.9), "colegio": (30.2, 17.9), "artes22": (11.0, 10.0),
+               "casa_wawa": (10.0, 9.0), "iglesia": (18.0, 44.0)}  # ancho, fondo (m)
 
 # Edificios hechos a mano que no están en OSM: posición aproximada (x, z en
 # metros desde el centro de la exportación) y calle a la que dan.
@@ -489,6 +492,10 @@ EXTRA_PREFABS = [
     {"prefab": "lantica", "anchor": [-136.0, 158.0], "street": "Alejandro Rubio"},
     # Segundo Guada: el chalet de la Calle Artes 22 (la ventana del pepino)
     {"prefab": "artes22", "anchor": [-772.0, 853.0], "street": "Calle Artes"},
+    # Segundo Guada: la casa de Wawa (dos chalets más abajo), donde está la vaca de juguete
+    {"prefab": "casa_wawa", "anchor": [-788.0, 857.5], "street": "Calle Artes"},
+    # Iglesia de San Juan Bautista (Plaza Pío XII): fachada y torre al oeste
+    {"prefab": "iglesia", "front": [346.5, 91.0], "fwd": [-0.985, 0.17]},
     # Polideportivo: fachada norte (puertas amarillas) mirando a la plaza trasera
     {"prefab": "polideportivo", "front": [-40.3, 191.2], "fwd": [-0.168, -0.986]},
     # Ayuntamiento: sustituye al edificio de OSM, fachada a la Plaza Consistorial
@@ -508,7 +515,14 @@ PLAYABLE = [
     {"zone": "poli", "street": "Calle Nogal", "rect": [-1e9, 132, 1e9, 172]},
     {"zone": "plaza", "street": "Calle Pozo", "rect": [-1e9, -1e9, 1e9, 1e9]},
     {"zone": "plaza", "street": "Plaza Libertad", "rect": [-1e9, -1e9, 1e9, 1e9]},
-    {"zone": "plaza", "street": "Calle Egido", "rect": [-1e9, -1e9, 1e9, 1e9]},
+    {"zone": "plaza", "street": "Calle Egido", "rect": [-1e9, -1e9, 305, 1e9]},
+    # la iglesia de San Juan Bautista (isla "iglesia"): del final de la Calle Egido
+    # a la Plaza del Egido y la Plaza Pío XII
+    {"zone": "iglesia", "way": "72678127", "rect": [-1e9, -1e9, 1e9, 1e9]},
+    {"zone": "iglesia", "street": "Plaza del Egido", "rect": [-1e9, -1e9, 1e9, 1e9]},
+    {"zone": "iglesia", "street": "Plaza Pío XII", "rect": [-1e9, -1e9, 1e9, 1e9]},
+    {"zone": "iglesia", "street": "Travesía de la Iglesia", "rect": [-1e9, -1e9, 1e9, 1e9]},
+    {"zone": "iglesia", "street": "Calle Iglesia", "rect": [-1e9, -1e9, 1e9, 1e9]},
     # hacia el instituto: Eras de Abajo (desde el callejón de la biblioteca), Eras del
     # Medio, la glorieta, el vial del instituto y un trozo de Prado Panetes (colegio)
     {"zone": "instituto", "street": "Calle Eras de Abajo", "rect": [-1e9, 141, 1e9, 382]},
@@ -539,6 +553,8 @@ ZONE_DOORS = [
      "label": "despejar la Calle Pozo (plaza del Ayuntamiento)"},
     {"zone": "instituto", "pos": [-61.6, 192.2], "dir": [-1.0, 0.0], "width": 2.0, "cost": 1500,
      "label": "despejar el callejón (hacia el instituto)"},
+    {"zone": "iglesia", "pos": [300.4, 137.0], "dir": [-0.24, -0.97], "width": 7.0, "cost": 1250,
+     "label": "despejar el paso (hacia la iglesia)"},
 ]
 
 
@@ -673,6 +689,12 @@ BUS_STOPS = [
 ]
 BUS_RETURN_VIA = [[-209, 153]]   # entra en la avenida por el oeste (pasa por L'Antica)
 ISLAND_HALF = 105.0    # mitad del lado del recuadro con detalle de la parada nueva
+# Más recuadros con detalle pegados al recorte principal (coordenadas de la exportación):
+# la avenida al oeste de L'Antica (coche de Triger) y la iglesia de San Juan Bautista.
+EXTRA_ISLANDS = [
+    {"zone": "oeste", "rect": [-282.0, 112.0, -172.0, 222.0]},
+    {"zone": "iglesia", "rect": [259.0, 15.0, 432.0, 185.0]},
+]
 ISLAND_PLAY = 80.0     # calles jugables alrededor
 # Barrera "SOLO BUS" en Eras de Abajo, junto a la avenida
 BUS_GATES = [{"pos": [-73.6, 154.9], "dir": [0.0704, 0.9975]}]

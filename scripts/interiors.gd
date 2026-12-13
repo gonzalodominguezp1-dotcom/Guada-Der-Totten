@@ -987,3 +987,159 @@ static func artes22(root: Node3D, town) -> void:
 		top = maxf(top, town.gy(Vector2(wp.x, wp.z)))
 	portal.position.y = top - root.position.y + 0.02
 	town.portal_segundo = portal
+
+
+# ---------------------------------------------------------------- casa de Wawa (Segundo Guada)
+
+## Chalet de ladrillo con la puerta abierta: se puede entrar. Dentro, en la
+## estantería del salón, está la vaca de juguete (la pone quest.gd en "toy_spot").
+static func casa_wawa(root: Node3D, town) -> void:
+	var w := 9.0
+	var d := 7.0
+	var setback := 3.2
+	var house := Node3D.new()
+	house.name = "Casa"
+	house.position = Vector3(0, 0, -setback)
+	root.add_child(house)
+	var door_x := 1.6
+	var lining := _soft(town, Color(0.93, 0.9, 0.82), 0.9, 0.6)
+	shell(house, town, {"w": w, "d": d, "h": 5.8, "kind": 2, "style": 1, "tint": Color(0.8, 0.48, 0.34), "seed": 11,
+		"doors": [{"face": "front", "t0": w * 0.5 + door_x - 0.6, "t1": w * 0.5 + door_x + 0.6, "h": 2.2}],
+		"lining": lining, "ceil_h": 2.7})
+	var tiles := _soft(town, Color(0.72, 0.6, 0.48), 0.7, 0.8)
+	_floor(house, Vector3(0, 0.02, -d * 0.5), Vector2(w - 0.6, d - 0.6), tiles)
+	# puerta abierta (hoja girada hacia dentro) y felpudo
+	var wood := _m(Color(0.42, 0.25, 0.13), 0.6)
+	L._box(house, Vector3(door_x - 0.6, 1.1, -0.55), Vector3(0.05, 2.15, 1.1), wood)
+	L._box(house, Vector3(door_x, 0.03, 0.5), Vector3(1.0, 0.03, 0.6), _m(Color(0.45, 0.32, 0.2), 1.0))
+	L._box(house, Vector3(0, 2.55, 0.45), Vector3(w + 0.4, 0.1, 0.9), _m(Color(0.35, 0.18, 0.1), 0.7))   # tejadillo
+	# salón: sofá, mesa baja, tele y la estantería
+	var sofa := _m(Color(0.25, 0.32, 0.45), 0.9)
+	L._box(house, Vector3(-2.4, 0.25, -5.6), Vector3(2.6, 0.5, 0.9), sofa, true)
+	L._box(house, Vector3(-2.4, 0.65, -6.05), Vector3(2.6, 0.5, 0.25), sofa)
+	L._box(house, Vector3(-2.4, 0.22, -4.3), Vector3(1.2, 0.44, 0.6), wood, true)
+	L._box(house, Vector3(-2.4, 0.5, -0.6), Vector3(1.6, 0.7, 0.45), wood, true)
+	L._box(house, Vector3(-2.4, 1.15, -0.65), Vector3(1.3, 0.75, 0.08), _m(Color(0.05, 0.05, 0.06), 0.2, 0.3))
+	var shelf := _m(Color(0.85, 0.82, 0.75), 0.7)
+	L._box(house, Vector3(3.9, 1.0, -4.5), Vector3(0.4, 2.0, 2.2), shelf, true)
+	for k in 3:
+		L._box(house, Vector3(3.7, 0.45 + k * 0.55, -4.5), Vector3(0.05, 0.03, 2.1), wood)
+	root.set_meta("toy_spot", Vector3(3.55, 1.05, -setback - 4.5))
+	# libros y cosas en la estantería
+	for k in 6:
+		L._box(house, Vector3(3.65, 1.62, -5.3 + k * 0.22), Vector3(0.22, 0.28, 0.12),
+			_m([Color(0.6, 0.1, 0.1), Color(0.1, 0.3, 0.6), Color(0.8, 0.7, 0.2)][k % 3], 0.8))
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.8, 0.55)
+	lamp.light_energy = 1.2
+	lamp.omni_range = 7.0
+	lamp.position = Vector3(0, 2.4, -3.5)
+	house.add_child(lamp)
+	# jardín delantero: murete con panel marrón y la cancela abierta
+	var stone := _soft(town, Color(0.72, 0.6, 0.48), 0.9, 1.2)
+	var brown := _m(Color(0.33, 0.22, 0.13), 0.7, 0.15)
+	var gate_x := door_x
+	for seg in [[-w * 0.5 - 1.0, gate_x - 0.7], [gate_x + 0.7, w * 0.5 + 1.0]]:
+		var L0: float = seg[1] - seg[0]
+		var cx: float = (seg[0] + seg[1]) * 0.5
+		L._box(root, Vector3(cx, 0.45, -0.2), Vector3(L0, 0.9, 0.35), stone, true)
+		L._box(root, Vector3(cx, 1.4, -0.2), Vector3(L0, 1.0, 0.04), brown)
+	var plate := L._box(root, Vector3(gate_x + 1.2, 1.2, 0.0), Vector3(0.6, 0.25, 0.04), _m(Color(0.9, 0.88, 0.82)))
+	L._label(plate, "WAWA", Vector3(0, 0, 0.03), 44, Color(0.1, 0.1, 0.1), 0.004)
+
+
+# ---------------------------------------------------------------- iglesia de San Juan Bautista
+
+## Iglesia de granito: nave con tejado a dos aguas, torre campanario cuadrada a
+## los pies (oeste, que es el frente: +Z local), ábside al fondo y portada.
+## Delante, en la plaza, va el altar de la vaca (quest.gd, "altar_spot").
+static func iglesia(root: Node3D, town) -> void:
+	var w := 16.0
+	var d := 40.0
+	var granite := _soft(town, Color(0.62, 0.6, 0.56), 0.95, 0.9)
+	var dark := _soft(town, Color(0.42, 0.4, 0.37), 0.95, 0.9)
+	var tile := _m(Color(0.55, 0.3, 0.2), 0.8)
+	# nave
+	L._box(root, Vector3(0, 6.0, -d * 0.5 - 2.0), Vector3(w, 12.0, d - 4.0), granite, true)
+	# tejado a dos aguas
+	for side in [-1.0, 1.0]:
+		L._box(root, Vector3(side * w * 0.26, 13.6, -d * 0.5 - 2.0), Vector3(w * 0.56, 0.25, d - 3.4), tile,
+			false, Vector3(0, 0, -side * 0.42))
+	# ábside
+	var ap := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = w * 0.42
+	cm.bottom_radius = w * 0.42
+	cm.height = 10.0
+	cm.radial_segments = 16
+	ap.mesh = cm
+	ap.material_override = granite
+	ap.position = Vector3(0, 5.0, -d + 0.5)
+	root.add_child(ap)
+	# torre campanario a los pies, a la izquierda de la portada
+	var tx := -w * 0.5 + 3.5
+	L._box(root, Vector3(tx, 11.0, -3.5), Vector3(7.0, 22.0, 7.0), granite, true)
+	L._box(root, Vector3(tx, 22.2, -3.5), Vector3(7.6, 0.5, 7.6), dark)
+	# cuerpo de campanas con huecos
+	for k in 4:
+		var a := k * PI * 0.5
+		var off := Vector3(sin(a), 0, cos(a)) * 3.0
+		for x in [-2.0, 2.0]:
+			L._box(root, Vector3(tx, 25.2, -3.5) + off + Vector3(cos(a), 0, -sin(a)) * x, Vector3(1.2, 5.6, 1.2), granite)
+		L._box(root, Vector3(tx, 28.3, -3.5) + off, Vector3(6.4 if k % 2 == 0 else 1.0, 0.8, 1.0 if k % 2 == 0 else 6.4), granite)
+	var bell := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.5
+	bm.bottom_radius = 0.9
+	bm.height = 1.3
+	bell.mesh = bm
+	bell.material_override = _m(Color(0.55, 0.42, 0.18), 0.35, 0.8)
+	bell.position = Vector3(tx, 25.0, -3.5)
+	root.add_child(bell)
+	# chapitel piramidal
+	var sp := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.05
+	pm.bottom_radius = 4.6
+	pm.height = 7.0
+	pm.radial_segments = 4
+	sp.mesh = pm
+	sp.material_override = dark
+	sp.position = Vector3(tx, 32.2, -3.5)
+	sp.rotation.y = PI * 0.25
+	root.add_child(sp)
+	L._box(root, Vector3(tx, 36.4, -3.5), Vector3(0.12, 1.6, 0.12), _m(Color(0.1, 0.1, 0.1), 0.4, 0.6))
+	L._box(root, Vector3(tx, 36.7, -3.5), Vector3(0.8, 0.12, 0.12), _m(Color(0.1, 0.1, 0.1), 0.4, 0.6))
+	# fachada de los pies (cierra entre la torre y la esquina) y portada
+	L._box(root, Vector3(3.5, 7.0, -2.0), Vector3(9.0, 14.0, 4.0), granite, true)
+	var door := _m(Color(0.3, 0.17, 0.08), 0.7)
+	L._box(root, Vector3(3.5, 2.2, 0.02), Vector3(2.4, 4.4, 0.1), door)
+	L._box(root, Vector3(3.5, 4.7, 0.15), Vector3(3.6, 0.5, 0.4), dark)
+	for x in [1.9, 5.1]:
+		L._box(root, Vector3(x, 2.4, 0.2), Vector3(0.5, 4.8, 0.5), dark)
+	var rose := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 1.1
+	rm.bottom_radius = 1.1
+	rm.height = 0.1
+	rose.mesh = rm
+	var glass := _m(Color(0.25, 0.3, 0.6), 0.2)
+	glass.emission_enabled = true
+	glass.emission = Color(0.6, 0.45, 0.2)
+	glass.emission_energy_multiplier = 0.6
+	rose.material_override = glass
+	rose.position = Vector3(3.5, 8.5, 0.05)
+	rose.rotation.x = PI * 0.5
+	root.add_child(rose)
+	# contrafuertes de la nave
+	for k in 4:
+		for side in [-1.0, 1.0]:
+			L._box(root, Vector3(side * (w * 0.5 + 0.5), 4.0, -10.0 - k * 7.5), Vector3(1.0, 8.0, 1.4), dark, true)
+	# farol de la portada
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.75, 0.45)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 9.0
+	lamp.position = Vector3(3.5, 5.6, 1.2)
+	root.add_child(lamp)
+	root.set_meta("altar_spot", Vector3(3.5, 0.0, 7.0))

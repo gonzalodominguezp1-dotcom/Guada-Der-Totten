@@ -411,6 +411,10 @@ func feed_pepino(player) -> void:
 	if player.hud:
 		player.hud.flash(Color(1.0, 0.75, 0.5))
 		player.hud.announce("¡EL CULO ESTÁ SATISFECHO!")
+	# y a cambio te da la Leche de Salva (granada para el coche de Triger)
+	var g = town.get_parent()
+	if g and g.get("quest") and g.quest:
+		g.get_tree().create_timer(2.5).timeout.connect(func(): g.quest.give("leche"))
 
 
 ## Al entrar en el skatepark por primera vez aparece el colega
