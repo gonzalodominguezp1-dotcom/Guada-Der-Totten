@@ -12,6 +12,9 @@ enum State { RISING, TO_WINDOW, TEARING, CLIMBING, CHASE, WANDER }
 const ATTACK_RANGE := 1.4
 const ATTACK_DAMAGE := 50.0
 const NPC_FACE := "res://assets/npc/cara.png"   # foto de la cara del NPC del skatepark
+const FACES_DIR := "res://assets/faces/"         # caras de los colegas (fotos recortadas, .webp: fuera de LFS)
+const CROWD_FACES := ["nandigi", "chaqueta", "jointas", "peralta"]
+const CROWD_FACE_CHANCE := 0.55
 const HEADSHOT_MULT := 4.0
 const SKIN_SHADER = preload("res://shaders/zombie_skin.gdshader")
 const CLOTH_SHADER = preload("res://shaders/zombie_cloth.gdshader")
@@ -66,6 +69,7 @@ var special := ""            # "" normal, "panzer" (L'Antica) o "npc" (skatepark
 var stripped := false        # npc: ya le has quitado los calzoncillos
 var no_drop := false         # especiales que no sueltan nada (los del jefe final)
 var nametag := ""            # nombre encima de la cabeza (Triger, el rival de Lito...)
+var face := ""               # cara de un colega en la cabeza ("" = al azar entre CROWD_FACES)
 var attack_damage := ATTACK_DAMAGE
 var stuck_t := 0.0
 var progress_t := 0.0
@@ -112,6 +116,11 @@ func _ready() -> void:
 	head_tilt = randf_range(-0.35, 0.35)
 	if special != "":
 		_setup_special()
+	elif head:
+		if face == "" and randf() < CROWD_FACE_CHANCE:
+			face = CROWD_FACES[randi() % CROWD_FACES.size()]
+		if face != "":
+			add_face(head, face, Vector3(0, 0.06, -0.135), Vector2(0.24, 0.28), true)
 	moan_cd = randf_range(1.0, 5.0)
 	last_pos = global_position
 	_rise()
@@ -863,7 +872,9 @@ func _setup_special() -> void:
 		var tank := _boxm(parent, Vector3(0.36, 0.5, 0.2), Vector3(0, y0 + 0.3, 0.3), steel)
 		tank.name = "mochila"
 		if special == "triger":
-			# Triger: un ojo loco enorme y verde en el casco
+			# Triger: su cara bajo el casco
+			add_face(hparent, "triger", Vector3(0, hy + 0.02, -0.16), Vector2(0.26, 0.3), true)
+			# y un ojo loco enorme y verde en el casco
 			var eye_w := StandardMaterial3D.new()
 			eye_w.albedo_color = Color(0.95, 0.93, 0.88)
 			var eye_g := StandardMaterial3D.new()
@@ -912,6 +923,34 @@ func _setup_special() -> void:
 			capm.albedo_color = Color(0.1, 0.1, 0.12)
 			_boxm(head, Vector3(0.24, 0.08, 0.26), Vector3(0, 0.17, 0), capm)
 			_boxm(head, Vector3(0.22, 0.02, 0.12), Vector3(0, 0.14, -0.17), capm)
+
+
+## Pega la foto de una cara (assets/faces/<nombre>.png) delante de una cabeza.
+## zombi = verdosa, apagada y con ojeras, como un muerto.
+static func add_face(parent: Node3D, who: String, pos: Vector3, size: Vector2, zombi: bool) -> MeshInstance3D:
+	var path: String = FACES_DIR + who + ".webp"
+	if not ResourceLoader.exists(path):
+		return null
+	var fq := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = size
+	fq.mesh = qm
+	var fm := StandardMaterial3D.new()
+	fm.albedo_texture = load(path)
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	fm.alpha_scissor_threshold = 0.45
+	fm.cull_mode = BaseMaterial3D.CULL_BACK
+	fm.roughness = 0.85
+	if zombi:
+		fm.albedo_color = Color(0.72, 0.86, 0.62)
+		fm.rim_enabled = true
+		fm.rim = 0.4
+	fq.material_override = fm
+	fq.position = pos
+	fq.rotation.y = PI
+	fq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(fq)
+	return fq
 
 
 ## Sale ya de pie (sin salir del suelo)

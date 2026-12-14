@@ -162,10 +162,19 @@ func _build() -> void:
 	head.position = Vector3(0, 6.75, 0)
 	visual.add_child(head)
 	_box(head, Vector3(1.4, 1.5, 1.4), Vector3.ZERO, skin)
-	for x in [-0.33, 0.33]:
-		_sph(head, 0.17, Vector3(x, 0.2, -0.68), _m(Color(1.0, 0.9, 0.3), 0.3, 3.0))
-	_box(head, Vector3(0.7, 0.32, 0.1), Vector3(0, -0.35, -0.7), _m(Color(0.15, 0.02, 0.02), 0.5))
-	_box(head, Vector3(0.9, 0.15, 0.15), Vector3(0, 0.45, -0.7), rot)   # cejas
+	# su cara (foto) y los ojos que le brillan
+	var fq = load("res://scripts/zombie.gd").add_face(head, "salva", Vector3(0, 0.0, -0.71), Vector2(1.3, 1.5), true)
+	if fq == null:
+		for x in [-0.33, 0.33]:
+			_sph(head, 0.17, Vector3(x, 0.2, -0.68), _m(Color(1.0, 0.9, 0.3), 0.3, 3.0))
+		_box(head, Vector3(0.7, 0.32, 0.1), Vector3(0, -0.35, -0.7), _m(Color(0.15, 0.02, 0.02), 0.5))
+	else:
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.75, 0.3)
+		glow.light_energy = 1.2
+		glow.omni_range = 3.0
+		glow.position = Vector3(0, 0.2, -1.4)
+		head.add_child(glow)
 	var tag := Label3D.new()
 	tag.text = "SALVA"
 	tag.font_size = 96

@@ -68,6 +68,12 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   culetazo; solo le hace daño lo que da en el ombligo. Decidido: NO hay desnudos ni
   contenido sexual de Salva (persona real). Personajes: Duyu, Yuintas, Señor Peralta, Diablo
   (`scripts/character_select.gd`, no sale con -s). Prueba: `tests/quest_test.gd`.
+- Caras de los colegas: `assets/faces/<nombre>.webp` (webp para no pasar por Git LFS) (recortes ovalados de sus fotos) y
+  `Zombie.add_face()`. Salva (jefe), Triger (Panzer), Lito (aliado); los zombies normales llevan
+  al azar Nandigi, Chaqueta, Jointas o Peralta (`CROWD_FACES`, 55 %).
+- Gráficos: tonemap ACES + bloom, pasada final `shaders/post_fx.gdshader` (gradación, viñeta,
+  aberración, grano) y ceniza flotando alrededor del jugador; [F9] los quita.
+- Vistazo en vídeo del easter egg final: `tests/tour.gd` (cortes, pasos por código).
 - Islas extra pegadas al recorte (`EXTRA_ISLANDS` del conversor): "oeste" (avenida pasado
   L'Antica) e "iglesia". Los muros invisibles del borde se abren donde se tocan dos recuadros.
 - Edificios a mano sin interior (Sala Groove nº 6) en `scripts/landmarks.gd`; su posición

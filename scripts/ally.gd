@@ -66,8 +66,9 @@ func _build() -> void:
 	_box(self, Vector3(0.24, 0.26, 0.24), Vector3(0, 1.68, 0), skin)
 	_box(self, Vector3(0.26, 0.08, 0.28), Vector3(0, 1.84, 0.0), capm)
 	_box(self, Vector3(0.24, 0.03, 0.14), Vector3(0, 1.81, -0.18), capm)
-	for x in [-0.06, 0.06]:
-		_box(self, Vector3(0.04, 0.03, 0.02), Vector3(x, 1.7, -0.125), _m(Color(0.05, 0.05, 0.05)))
+	if load("res://scripts/zombie.gd").add_face(self, "lito", Vector3(0, 1.68, -0.125), Vector2(0.23, 0.27), false) == null:
+		for x in [-0.06, 0.06]:
+			_box(self, Vector3(0.04, 0.03, 0.02), Vector3(x, 1.7, -0.125), _m(Color(0.05, 0.05, 0.05)))
 	bottle = QuestItems.model("vino")
 	bottle.position = Vector3(0.32, 0.8, -0.1)
 	add_child(bottle)
