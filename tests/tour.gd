@@ -104,6 +104,8 @@ func _run() -> void:
 	await _frames(20)
 	t = main.town
 	p = main.player
+	p.max_health = 1e9
+	p.health = 1e9
 	q = main.quest
 	main.rounds.set_process(false)
 	_ui()
