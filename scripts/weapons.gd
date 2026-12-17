@@ -10,7 +10,7 @@ const DATA := {
 		"damage": 50.0, "pellets": 1, "mag": 8, "reserve": 80,
 		"fire_delay": 0.16, "reload": 1.5, "auto": false,
 		"spread_hip": 0.018, "spread_ads": 0.003, "range": 150.0, "falloff": 999.0,
-		"recoil": 1.0, "kick": 0.010, "sound": "pistol_shot", "pitch": 1.0, "volume": -3.0,
+		"recoil": 1.0, "kick": 0.010, "sound": "shot_1911", "pitch": 1.0, "volume": -3.0,
 		"cost": 0, "hip": Vector3(0.17, -0.165, -0.40), "ads": Vector3(0.0, -0.054, -0.30),
 		"sight_y": 0.0585, "muzzle": Vector3(0, 0.036, -0.19), "ads_fov": 60.0,
 	},
@@ -19,7 +19,7 @@ const DATA := {
 		"damage": 75.0, "pellets": 8, "mag": 2, "reserve": 60,
 		"fire_delay": 0.28, "reload": 2.4, "auto": false,
 		"spread_hip": 0.065, "spread_ads": 0.045, "range": 40.0, "falloff": 9.0,
-		"recoil": 1.8, "kick": 0.04, "sound": "pistol_shot", "pitch": 0.62, "volume": 1.5,
+		"recoil": 1.8, "kick": 0.04, "sound": "shot_pump", "pitch": 0.9, "volume": 0.0,
 		"cost": 500, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22),
 		"sight_y": 0.059, "muzzle": Vector3(0, 0.03, -0.70), "ads_fov": 62.0,
 	},
@@ -29,7 +29,7 @@ const DATA := {
 		"damage": 180.0, "pellets": 1, "mag": 5, "reserve": 50,
 		"fire_delay": 0.95, "reload": 3.0, "auto": false,
 		"spread_hip": 0.03, "spread_ads": 0.0, "range": 200.0, "falloff": 999.0,
-		"recoil": 2.0, "kick": 0.045, "sound": "pistol_shot", "pitch": 0.72, "volume": 1.0,
+		"recoil": 2.0, "kick": 0.045, "sound": "shot_bolt", "pitch": 1.0, "volume": -1.0,
 		"cost": 200, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0, "muzzle": Vector3(0, 0.03, -0.78),
 		"model": {"recv": 0.2, "barrel": 0.56, "stock": "rifle", "mag": "none", "fore": 0.42, "bolt": true},
 	},
@@ -38,7 +38,7 @@ const DATA := {
 		"damage": 45.0, "pellets": 1, "mag": 32, "reserve": 192,
 		"fire_delay": 0.1, "reload": 2.3, "auto": true,
 		"spread_hip": 0.04, "spread_ads": 0.012, "range": 120.0, "falloff": 999.0,
-		"recoil": 0.6, "kick": 0.012, "sound": "pistol_shot", "pitch": 1.25, "volume": -5.0,
+		"recoil": 0.6, "kick": 0.012, "sound": "shot_smg", "pitch": 1.05, "volume": -4.0,
 		"cost": 1000, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0, "muzzle": Vector3(0, 0.03, -0.46),
 		"model": {"recv": 0.24, "barrel": 0.2, "stock": "folding", "mag": "stick", "fore": 0.0},
 	},
@@ -47,7 +47,7 @@ const DATA := {
 		"damage": 50.0, "pellets": 1, "mag": 30, "reserve": 180,
 		"fire_delay": 0.085, "reload": 2.4, "auto": true,
 		"spread_hip": 0.045, "spread_ads": 0.014, "range": 110.0, "falloff": 999.0,
-		"recoil": 0.7, "kick": 0.013, "sound": "pistol_shot", "pitch": 1.1, "volume": -4.0,
+		"recoil": 0.7, "kick": 0.013, "sound": "shot_ppsh", "pitch": 0.95, "volume": -3.5,
 		"cost": 1200, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0, "muzzle": Vector3(0, 0.03, -0.5),
 		"model": {"recv": 0.24, "barrel": 0.24, "stock": "wood", "mag": "stick", "fore": 0.12, "fins": true},
 	},
@@ -56,7 +56,7 @@ const DATA := {
 		"damage": 70.0, "pellets": 1, "mag": 30, "reserve": 180,
 		"fire_delay": 0.11, "reload": 2.6, "auto": true,
 		"spread_hip": 0.045, "spread_ads": 0.01, "range": 160.0, "falloff": 999.0,
-		"recoil": 0.9, "kick": 0.018, "sound": "pistol_shot", "pitch": 0.92, "volume": -2.5,
+		"recoil": 0.9, "kick": 0.018, "sound": "shot_sks", "pitch": 1.0, "volume": -2.5,
 		"cost": 1200, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0, "muzzle": Vector3(0, 0.03, -0.62),
 		"model": {"recv": 0.3, "barrel": 0.3, "stock": "wood", "mag": "curved", "fore": 0.16},
 	},
@@ -65,9 +65,101 @@ const DATA := {
 		"damage": 75.0, "pellets": 1, "mag": 125, "reserve": 375,
 		"fire_delay": 0.055, "reload": 4.6, "auto": true,
 		"spread_hip": 0.07, "spread_ads": 0.025, "range": 160.0, "falloff": 999.0,
-		"recoil": 1.0, "kick": 0.02, "sound": "pistol_shot", "pitch": 0.85, "volume": -1.0,
+		"recoil": 1.0, "kick": 0.02, "sound": "shot_ak", "pitch": 1.15, "volume": -2.0,
 		"cost": 0, "box_only": true, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0, "muzzle": Vector3(0, 0.03, -0.82),
 		"model": {"recv": 0.34, "barrel": 0.46, "stock": "wood", "mag": "drum", "fore": 0.0, "jacket": true},
+	},
+	# ---- armas modernas con modelo 3D libre (CC0, packs "Flat Guns" de pichuliru)
+	#      y disparos grabados de verdad (CC0, "The Free Firearm Sound Library")
+	"subfusil": {
+		"name": "Subfusil MPX",
+		"damage": 55.0, "pellets": 1, "mag": 30, "reserve": 180,
+		"fire_delay": 0.075, "reload": 2.2, "auto": true,
+		"spread_hip": 0.04, "spread_ads": 0.012, "range": 110.0, "falloff": 999.0,
+		"recoil": 0.6, "kick": 0.011, "sound": "shot_smg", "pitch": 1.0, "volume": -4.0,
+		"cost": 1300, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "smg_full_west", "len": 0.56, "hands": "long", "muzzle": Vector3(0, 0.029, -0.392),
+	},
+	"metralleta": {
+		"name": "Metralleta de bolsillo",
+		"damage": 42.0, "pellets": 1, "mag": 32, "reserve": 192,
+		"fire_delay": 0.06, "reload": 1.9, "auto": true,
+		"spread_hip": 0.05, "spread_ads": 0.02, "range": 90.0, "falloff": 999.0,
+		"recoil": 0.55, "kick": 0.01, "sound": "shot_ppsh", "pitch": 1.05, "volume": -5.0,
+		"cost": 1000, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "smg_compact_east", "len": 0.5, "hands": "long", "muzzle": Vector3(0, 0.029, -0.350),
+	},
+	"ak": {
+		"name": "Fusil AK",
+		"damage": 95.0, "pellets": 1, "mag": 30, "reserve": 180,
+		"fire_delay": 0.1, "reload": 2.6, "auto": true,
+		"spread_hip": 0.045, "spread_ads": 0.01, "range": 170.0, "falloff": 999.0,
+		"recoil": 1.0, "kick": 0.02, "sound": "shot_ak", "pitch": 1.0, "volume": -2.0,
+		"cost": 1600, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "rifle_assault_east", "len": 0.72, "hands": "long", "muzzle": Vector3(0, 0.029, -0.504),
+	},
+	"carabina": {
+		"name": "Carabina M4",
+		"damage": 80.0, "pellets": 1, "mag": 30, "reserve": 210,
+		"fire_delay": 0.085, "reload": 2.4, "auto": true,
+		"spread_hip": 0.04, "spread_ads": 0.008, "range": 170.0, "falloff": 999.0,
+		"recoil": 0.8, "kick": 0.016, "sound": "shot_ar", "pitch": 1.0, "volume": -2.5,
+		"cost": 1500, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "rifle_assault_west", "len": 0.7, "hands": "long", "muzzle": Vector3(0, 0.029, -0.490),
+	},
+	"fusil_combate": {
+		"name": "Fusil de combate",
+		"damage": 130.0, "pellets": 1, "mag": 20, "reserve": 120,
+		"fire_delay": 0.12, "reload": 2.7, "auto": true,
+		"spread_hip": 0.045, "spread_ads": 0.008, "range": 190.0, "falloff": 999.0,
+		"recoil": 1.2, "kick": 0.024, "sound": "shot_ar", "pitch": 0.85, "volume": -1.5,
+		"cost": 0, "box_only": true, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "rifle_battle_west", "len": 0.8, "hands": "long", "muzzle": Vector3(0, 0.029, -0.560),
+	},
+	"corredera": {
+		"name": "Escopeta de corredera",
+		"damage": 120.0, "pellets": 8, "mag": 6, "reserve": 54,
+		"fire_delay": 0.75, "reload": 3.0, "auto": false,
+		"spread_hip": 0.07, "spread_ads": 0.05, "range": 40.0, "falloff": 9.0,
+		"recoil": 2.0, "kick": 0.045, "sound": "shot_pump", "pitch": 1.0, "volume": 0.0,
+		"cost": 1500, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "shotgun_pump_east", "len": 0.85, "hands": "long", "muzzle": Vector3(0, 0.029, -0.595),
+	},
+	"escopeta_auto": {
+		"name": "Escopeta automática",
+		"damage": 95.0, "pellets": 8, "mag": 10, "reserve": 60,
+		"fire_delay": 0.22, "reload": 3.2, "auto": true,
+		"spread_hip": 0.075, "spread_ads": 0.055, "range": 38.0, "falloff": 9.0,
+		"recoil": 1.6, "kick": 0.035, "sound": "shot_auto12", "pitch": 1.0, "volume": 0.0,
+		"cost": 0, "box_only": true, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "shotgun_auto_west", "len": 0.78, "hands": "long", "muzzle": Vector3(0, 0.029, -0.546),
+	},
+	"francotirador": {
+		"name": "Rifle de francotirador",
+		"damage": 600.0, "pellets": 1, "mag": 5, "reserve": 40,
+		"fire_delay": 1.1, "reload": 3.4, "auto": false,
+		"spread_hip": 0.06, "spread_ads": 0.0, "range": 300.0, "falloff": 999.0,
+		"recoil": 2.4, "kick": 0.05, "sound": "shot_sniper", "pitch": 1.0, "volume": 0.0,
+		"cost": 0, "box_only": true, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "sniper_rifle_east", "len": 0.95, "hands": "long", "muzzle": Vector3(0, 0.029, -0.665),
+	},
+	"antimaterial": {
+		"name": "Rifle antimaterial",
+		"damage": 1500.0, "pellets": 1, "mag": 5, "reserve": 30,
+		"fire_delay": 1.4, "reload": 4.0, "auto": false,
+		"spread_hip": 0.07, "spread_ads": 0.0, "range": 350.0, "falloff": 999.0,
+		"recoil": 3.0, "kick": 0.07, "sound": "shot_sniper", "pitch": 0.7, "volume": 2.0,
+		"cost": 0, "box_only": true, "hip": Vector3(0.16, -0.18, -0.36), "ads": Vector3(0.0, -0.055, -0.22), "sight_y": 0.059, "ads_fov": 58.0,
+		"glb": "sniper_material_west", "len": 1.05, "hands": "long", "muzzle": Vector3(0, 0.029, -0.735),
+	},
+	"pistola_auto": {
+		"name": "Pistola automática",
+		"damage": 60.0, "pellets": 1, "mag": 18, "reserve": 144,
+		"fire_delay": 0.07, "reload": 1.6, "auto": true,
+		"spread_hip": 0.03, "spread_ads": 0.008, "range": 120.0, "falloff": 999.0,
+		"recoil": 0.7, "kick": 0.012, "sound": "shot_ppq", "pitch": 1.0, "volume": -3.0,
+		"cost": 0, "box_only": true, "hip": Vector3(0.17, -0.165, -0.40), "ads": Vector3(0.0, -0.054, -0.30), "sight_y": 0.0585, "ads_fov": 60.0,
+		"glb": "pistol_full_east", "len": 0.22, "hands": "pistol", "muzzle": Vector3(0, 0.0285, -0.136),
 	},
 	"raygun": {
 		"name": "Pistola de Rayos",
@@ -423,6 +515,14 @@ static func build_model(id: String, with_hands := false) -> Node3D:
 				inner.name = id
 				_camo(inner)
 				return inner
+			elif DATA.has(id) and DATA[id].has("glb"):
+				var gd: Dictionary = DATA[id]
+				_glb_gun(root, gd["glb"], gd["len"], gd["sight_y"], gd["hands"] == "pistol")
+				if with_hands:
+					if gd["hands"] == "pistol":
+						_pistol_hands(root)
+					else:
+						_shotgun_hands(root)
 			elif DATA.has(id) and DATA[id].has("model"):
 				_longgun(root, DATA[id]["model"])
 				if with_hands:
@@ -430,8 +530,54 @@ static func build_model(id: String, with_hands := false) -> Node3D:
 	return root
 
 
+## Arma con modelo .glb (assets/weapons): se escala a "len" metros, cañón hacia -Z,
+## centrada en X y con la parte de arriba en la línea de mira.
+static var _glb_cache := {}
+
+static func _glb_gun(root: Node3D, file: String, length: float, sight_y: float, pistol: bool) -> void:
+	if not _glb_cache.has(file):
+		_glb_cache[file] = load("res://assets/weapons/" + file + ".glb")
+	var sc: PackedScene = _glb_cache[file]
+	if sc == null:
+		return
+	var m: Node3D = sc.instantiate()
+	m.name = "glb"
+	var box := _glb_aabb(m, Transform3D.IDENTITY)
+	var k := length / maxf(box.size.z, 0.01)
+	var front := length * (0.62 if pistol else 0.7)
+	m.scale = Vector3.ONE * k
+	m.position = Vector3(-box.get_center().x * k, sight_y + 0.004 - box.end.y * k, -front - box.position.z * k)
+	root.add_child(m)
+	root.set_meta("glb", true)
+
+
+static func _glb_aabb(n: Node, xf: Transform3D) -> AABB:
+	var t := xf
+	if n is Node3D:
+		t = xf * (n as Node3D).transform
+	var out := AABB()
+	var first := true
+	if n is MeshInstance3D:
+		out = t * (n as MeshInstance3D).get_aabb()
+		first = false
+	for c in n.get_children():
+		var b := _glb_aabb(c, t)
+		if b.size != Vector3.ZERO:
+			out = b if first else out.merge(b)
+			first = false
+	return out
+
+
 ## Camuflaje del Pack-a-Punch para las armas normales (como en WaW)
 static func _camo(root: Node3D) -> void:
+	if root.has_meta("glb"):
+		var st: Array = [root]
+		while not st.is_empty():
+			var g: Node = st.pop_back()
+			if g is MeshInstance3D:
+				(g as MeshInstance3D).material_override = _mat("camo")
+			st.append_array(g.get_children())
+		return
 	var swap := {_mat("blued"): _mat("camo"), _mat("blued_dark"): _mat("camo_dark"), _mat("silver"): _mat("camo"),
 		_mat("ray_body"): _mat("camo")}
 	var stack: Array = [root]

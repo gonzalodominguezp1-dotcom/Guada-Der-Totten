@@ -10,6 +10,8 @@ uniform vec3 shadow_tint = vec3(0.86, 0.97, 1.08);
 uniform vec3 high_tint = vec3(1.08, 1.0, 0.88);
 uniform float contrast = 1.12;
 uniform float saturation = 0.82;
+uniform float sharpen = 0.35;
+uniform float halation = 0.12;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -23,6 +25,13 @@ void fragment() {
 	c.r = texture(screen_tex, uv + d * aberration * r2 * 8.0).r;
 	c.g = texture(screen_tex, uv).g;
 	c.b = texture(screen_tex, uv - d * aberration * r2 * 8.0).b;
+	// nitidez (máscara de enfoque) y halo rojizo alrededor de las luces fuertes
+	vec2 px = SCREEN_PIXEL_SIZE;
+	vec3 blur = (texture(screen_tex, uv + vec2(px.x, 0.0)).rgb + texture(screen_tex, uv - vec2(px.x, 0.0)).rgb
+		+ texture(screen_tex, uv + vec2(0.0, px.y)).rgb + texture(screen_tex, uv - vec2(0.0, px.y)).rgb) * 0.25;
+	c += (c - blur) * sharpen;
+	vec3 wide = textureLod(screen_tex, uv, 4.0).rgb;
+	c += max(wide - 0.55, vec3(0.0)) * vec3(1.0, 0.45, 0.25) * halation;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, saturation);
 	c = mix(c * shadow_tint, c * high_tint, smoothstep(0.15, 0.7, l));

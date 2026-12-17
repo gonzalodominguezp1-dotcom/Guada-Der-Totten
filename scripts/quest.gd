@@ -41,6 +41,7 @@ var fight_zombies := 0
 var triger_car
 var triger_awake := false
 var triger_dead := false
+var triger_npc                # Triger esperando junto a su Clio
 var grenade_out := false
 var grenade_cd := 0.0
 # cadena 3 (vaca)
@@ -57,6 +58,7 @@ var talk_t := 0.0
 func setup(g) -> void:
 	game = g
 	town = g.town
+	add_to_group("quest")
 	player = g.player
 	player.character_name = character
 	_place_triger_car()
@@ -146,6 +148,10 @@ func _process(delta: float) -> void:
 			talk_t = line[2] + 0.3
 			if line.size() > 3 and line[3] is Callable:
 				line[3].call()
+	# Triger espera junto a su Clio cuando te acercas
+	if triger_npc == null and not triger_dead and triger_car and game.current_level == null \
+			and player.global_position.distance_to(triger_car.global_position) < 70.0:
+		_spawn_triger_waiting()
 	# pelea de Lito: empieza al llegar al centro de la plaza
 	if lito_stage == 3 and game.current_level == null and player.global_position.distance_to(fight_center) < 9.0:
 		_start_fight()
@@ -237,9 +243,8 @@ func throw_grenade() -> void:
 func on_grenade_burst(pos: Vector3, hit_car: bool) -> void:
 	grenade_out = false
 	if hit_car and not triger_awake:
-		triger_awake = true
 		triger_car.splattered()
-		get_tree().create_timer(1.2).timeout.connect(_spawn_triger)
+		car_hit()
 		return
 	# fallo: la leche vuelve al bolsillo hasta que dé en el coche
 	if not triger_awake or not triger_dead:
@@ -252,16 +257,38 @@ func on_grenade_burst(pos: Vector3, hit_car: bool) -> void:
 					game.hud.announce("La Leche de Salva vuelve a tu bolsillo [Q]"))
 
 
-func _spawn_triger() -> void:
-	var p: Vector3 = triger_car.global_transform * Vector3(2.4, 0.2, 0)
-	game.rounds.spawn_special("triger", p)
+## Triger aparece de pie junto a su Clio cuando te acercas y se queda mirándote
+func _spawn_triger_waiting() -> void:
+	var p: Vector3 = triger_car.global_transform * Vector3(1.9, 0.2, 0.6)
+	triger_npc = game.rounds.spawn_special("triger", p)
+	if triger_npc:
+		triger_npc.hold()
+
+
+## Le has dado al coche (tiro, cuchillo o la leche): Triger va a por ti
+func car_hit() -> void:
+	if triger_awake or triger_dead:
+		return
+	if triger_npc and is_instance_valid(triger_npc) and not triger_npc.dead:
+		triger_npc.wake()
+	else:
+		triger_npc = game.rounds.spawn_special("triger", triger_car.global_transform * Vector3(1.9, 0.2, 0.6))
+		on_special_woken(triger_npc)
+
+
+func on_special_woken(z) -> void:
+	if z == null or z.special != "triger" or triger_awake:
+		return
+	triger_awake = true
+	var p: Vector3 = z.global_position
 	Sfx.play3d("scream", p + Vector3.UP * 2.0, 6.0, 1.0, 80.0)
 	Sfx.play3d("boss_roar", p, 0.0, 1.5, 60.0)
 	game.hud.flash(Color(1.0, 0.2, 0.1))
 	say([["TRIGER", "¡¡NO TOQUES MI COCHE!!", 3.0]], true)
 
 
-## Coche de Triger: rojo con su matrícula. Recibe la leche.
+## Coche de Triger: un Clio negro con su matrícula. Si le das (disparo, cuchillo o
+## la leche), Triger se enfada y va a por ti.
 class TrigerCar extends StaticBody3D:
 	var quest
 	var stain: Node3D
@@ -269,22 +296,23 @@ class TrigerCar extends StaticBody3D:
 	func _ready() -> void:
 		add_to_group("triger_car")
 		add_to_group("interactables")
-		var mesh: ArrayMesh = load("res://scripts/street_props.gd")._car_mesh(4.3, 1.8, 1.45, 0.3)
+		var mesh: ArrayMesh = load("res://scripts/street_props.gd")._car_mesh(4.06, 1.73, 1.45, 0.3)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		var paint := StandardMaterial3D.new()
-		paint.albedo_color = Color(0.75, 0.05, 0.05)
-		paint.metallic = 0.5
-		paint.roughness = 0.25
+		paint.albedo_color = Color(0.025, 0.025, 0.03)
+		paint.metallic = 0.7
+		paint.roughness = 0.18
+		paint.clearcoat_enabled = true
 		mi.set_surface_override_material(0, paint)
 		add_child(mi)
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
-		bs.size = Vector3(1.8, 1.45, 4.3)
+		bs.size = Vector3(1.73, 1.45, 4.06)
 		cs.shape = bs
 		cs.position.y = 0.72
 		add_child(cs)
-		for z in [2.17, -2.17]:
+		for z in [2.04, -2.04]:
 			var plate := Label3D.new()
 			plate.text = "TRIGER"
 			plate.font_size = 32
@@ -306,16 +334,20 @@ class TrigerCar extends StaticBody3D:
 			add_child(plate)
 
 	func can_interact(player) -> bool:
-		return quest.has("leche") and not quest.triger_awake and player.global_position.distance_to(global_position) < 12.0
+		return not quest.triger_awake and player.global_position.distance_to(global_position) < 6.0
 
 	func get_prompt(_p) -> String:
-		return "El coche de Triger. Lánzale la Leche de Salva [Q]"
+		return "El Clio de Triger. Dale un golpe [F]" + (" o lánzale la Leche de Salva [Q]" if quest.has("leche") else "")
+
+	func take_hit(_dmg: float, _pos: Vector3, _attacker, _melee := false) -> void:
+		quest.car_hit()
 
 	func is_hold() -> bool:
 		return false
 
 	func interact(_p) -> void:
-		pass
+		Sfx.play3d("knife", global_position + Vector3.UP, 0.0, 0.8, 20.0)
+		quest.car_hit()
 
 	## Leche por todo el coche
 	func splattered() -> void:
@@ -347,25 +379,16 @@ func _place_plaza() -> void:
 	phone.position = Vector3(-9.5, 0.0, 9.0)
 	phone.rotation.y = PI * 0.5
 	phone.ring(true)
-	# la botella, en una mesa de terraza en la otra punta de la plaza
-	var table := Node3D.new()
-	ay.add_child(table)
-	table.position = Vector3(10.0, 0.0, 13.0)
-	var tm := StandardMaterial3D.new()
-	tm.albedo_color = Color(0.85, 0.85, 0.82)
-	tm.metallic = 0.6
-	for spec in [[Vector3(0.8, 0.04, 0.8), Vector3(0, 0.74, 0)], [Vector3(0.06, 0.72, 0.06), Vector3(0, 0.36, 0)], [Vector3(0.5, 0.03, 0.5), Vector3(0, 0.015, 0)]]:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = spec[0]
-		mi.mesh = bm
-		mi.material_override = tm
-		mi.position = spec[1]
-		table.add_child(mi)
+	# la botella de vino, en el mostrador del bazar chino
+	var bz: Node3D = town.landmark_nodes.get("bazar")
 	wine_pickup = load("res://scripts/part_pickup.gd").new()
 	wine_pickup.part = "vino"
-	table.add_child(wine_pickup)
-	wine_pickup.position = Vector3(0, 0.78, 0)
+	if bz:
+		bz.add_child(wine_pickup)
+		wine_pickup.position = Vector3(4.3, 1.08, -3.4)
+	else:
+		ay.add_child(wine_pickup)
+		wine_pickup.position = Vector3(10.0, 0.8, 13.0)
 	fight_center = ay.to_global(Vector3(0, 0, 17.0))
 
 
@@ -375,7 +398,7 @@ func on_phone() -> void:
 			lito_stage = 1 if not has("vino") else 2
 			phone.ring(false)
 			say([["LITO", "¿Sí? ¡Por fin alguien coge el teléfono! Soy Lito.", 3.0],
-				["LITO", "Necesito una botella de vino, y rápido. Por la plaza tiene que haber alguna.", 4.0],
+				["LITO", "Necesito una botella de vino, y rápido. En el bazar chino de la avenida seguro que tienen.", 4.0],
 				["LITO", "Cuando la tengas, vuelve al teléfono.", 3.0]], true)
 			if lito_stage == 2:
 				phone.ring(true)

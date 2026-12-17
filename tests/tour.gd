@@ -136,18 +136,65 @@ func _run() -> void:
 	for z in zs:
 		z.queue_free()
 
+	# 0b · Skatepark: calzoncillo del colega, estatua del culo y pepino
+	var sp = t.skatepark
+	await _cut("SKATEPARK", "[F] al colega: fuera calzoncillo", sp.to_global(Vector3(-6, 0.2, -6.0)), sp.to_global(Vector3(-6, 1.4, -10)), sp)
+	await _secs(1.5)
+	var npc = null
+	for z in get_nodes_in_group("zombies"):
+		if z.special == "npc":
+			npc = z
+	if npc:
+		_put(npc.global_position + npc.global_transform.basis.z * 1.8 + Vector3.UP * 0.1, npc.global_position + Vector3.UP * 1.5)
+		await _secs(1.0)
+		npc.interact(p)
+		await _secs(2.0)
+	main.parts["pepino"] = true
+	p.give_weapon("zurraspa_pap")
+	p._equip(p.weapons.find("zurraspa_pap"), false)
+	await _secs(0.5)
+	var front: Vector3 = sp.statue.global_transform * Vector3(0, 0.2, 3.0)
+	await _cut("LA ESTATUA DEL CULO", "10 muertes cerca con la Zurraspa Dorada", front, sp.statue.global_transform * Vector3(0, 1.2, 14.0), sp)
+	var sz := []
+	for k in 10:
+		var z = load("res://scripts/zombie.gd").new()
+		z.player = p
+		z.manager = main.rounds
+		main.add_child(z)
+		var ang := -0.7 + 1.4 * k / 9.0
+		z.global_position = sp.statue.global_transform * Vector3(sin(ang) * 3.0, 0.2, 8.0 + (k % 3) * 0.7)
+		z.skip_rise()
+		sz.append(z)
+	await _secs(1.2)
+	for k in 10:
+		p.shoot()
+		_kill(sz[k])
+		await _secs(0.25)
+	await _secs(0.8)
+	var feeder = get_nodes_in_group("statue_feeder")[0]
+	_put(front, sp.statue.global_position + Vector3.UP * 2.5)
+	sub.text = "[F] para meterle el pepino → la Leche de Salva"
+	await _secs(0.8)
+	feeder.interact(p)
+	await _secs(3.5)
+
 	# 1 · Triger
 	var car: Node3D = q.triger_car
-	q.give("leche")
-	await _cut("1 · TRIGER", "Leche de Salva [Q] contra su coche", car.global_transform * Vector3(0, 0.2, 9.0), car.global_position + Vector3.UP * 0.8)
-	await _secs(1.0)
-	p.head.rotation.x = -0.12
-	q.throw_grenade()
-	await _secs(3.0)
-	var tr = null
-	for z in get_nodes_in_group("zombies"):
-		if z.special == "triger":
-			tr = z
+	if not q.has("leche"):
+		q.give("leche")
+	await _cut("1 · TRIGER", "Triger espera junto a su Clio negro", car.global_transform * Vector3(-3.0, 0.2, 8.0), car.global_position + Vector3.UP * 0.9)
+	await _secs(2.5)
+	var tr = q.triger_npc
+	sub.text = "Dale a su coche..."
+	_put(car.global_transform * Vector3(-1.2, 0.2, 5.0), car.global_position + Vector3.UP * 0.6)
+	await _secs(0.6)
+	p.shoot()
+	q.car_hit()
+	await _secs(2.5)
+	if tr == null or not is_instance_valid(tr):
+		for z in get_nodes_in_group("zombies"):
+			if z.special == "triger":
+				tr = z
 	if tr:
 		_put(tr.global_position + (p.global_position - tr.global_position).normalized() * 5.0, tr.global_position + Vector3.UP * 2.2)
 		await _secs(3.0)

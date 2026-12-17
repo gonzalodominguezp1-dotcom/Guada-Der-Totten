@@ -349,6 +349,11 @@ func _setup_environment() -> void:
 	moon.light_color = Color(0.62, 0.70, 0.95)
 	moon.light_energy = 0.7
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 70.0
+	moon.directional_shadow_max_distance = 80.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	moon.directional_shadow_blend_splits = true
+	moon.shadow_blur = 1.4
+	moon.shadow_bias = 0.04
+	moon.shadow_normal_bias = 1.2
 	moon.rotation_degrees = Vector3(-50, 35, 0)
 	add_child(moon)

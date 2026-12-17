@@ -274,6 +274,14 @@ func _build_flash() -> void:
 	side.rotation = Vector3(PI * 0.5, 0, 0)
 	side.position = Vector3(0, 0, -0.05)
 	flash.add_child(side)
+	# luz del fogonazo: ilumina un instante las paredes y los zombies de alrededor
+	var fl := OmniLight3D.new()
+	fl.light_color = Color(1.0, 0.72, 0.38)
+	fl.light_energy = 3.2
+	fl.omni_range = 7.0
+	fl.omni_attenuation = 1.6
+	fl.position = Vector3(0, 0.05, -0.15)
+	flash.add_child(fl)
 	flash.visible = false
 
 

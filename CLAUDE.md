@@ -100,3 +100,9 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   `godot --headless --path . -s tests/smoke_test.gd --fixed-fps 60` → debe acabar en "RESULTADO: OK"
   (tarda bastantes minutos). También `tests/loadout_test.gd`, `tests/quest_test.gd` y `tests/bus_ride.gd`.
 - Capturas: xvfb-run + `--rendering-method gl_compatibility`.
+- Armas modernas con modelo .glb libre (CC0, packs "Flat Guns" de pichuliru) en `assets/weapons/`
+  (fuera de LFS por `.gitattributes`): clave "glb"/"len"/"hands" en weapons.gd (`_glb_gun`). Disparos
+  grabados reales (CC0, "The Free Firearm Sound Library") en `assets/sounds/shot_*.wav`.
+  NO se usan modelos ni sonidos sacados de juegos comerciales.
+- Triger espera de pie junto a su Clio negro (`zombie.hold()`/`wake()`); al darle al coche (disparo,
+  [F] o la leche) dice "¡No toques mi coche!" y va a por ti. El vino está en el mostrador del bazar.
