@@ -136,6 +136,18 @@ func _run() -> void:
 	for z in zs:
 		z.queue_free()
 
+	# 0a · armas nuevas (modelos CC0 y disparos grabados)
+	title.text = "ARMAS NUEVAS"
+	for id in ["ak", "subfusil", "corredera", "francotirador", "pistola_auto"]:
+		p.give_weapon(id)
+		p._equip(p.weapons.find(id), false)
+		sub.text = load("res://scripts/weapons.gd").data(id)["name"]
+		await _secs(0.7)
+		p.shoot()
+		await _secs(0.5)
+		p.shoot()
+		await _secs(0.4)
+
 	# 0b · Skatepark: calzoncillo del colega, estatua del culo y pepino
 	var sp = t.skatepark
 	await _cut("SKATEPARK", "[F] al colega: fuera calzoncillo", sp.to_global(Vector3(-6, 0.2, -6.0)), sp.to_global(Vector3(-6, 1.4, -10)), sp)

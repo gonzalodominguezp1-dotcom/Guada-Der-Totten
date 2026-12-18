@@ -71,6 +71,7 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
 - Caras de los colegas: `assets/faces/<nombre>.webp` (webp para no pasar por Git LFS) (recortes ovalados de sus fotos) y
   `Zombie.add_face()`. Salva (jefe), Triger (Panzer), Lito (aliado); los zombies normales llevan
   al azar Nandigi, Chaqueta, Jointas o Peralta (`CROWD_FACES`, 55 %).
+- Modo tester [F10] (main._tester_mode, player.tester): dinero infinito e inmortal.
 - Gráficos: tonemap ACES + bloom, pasada final `shaders/post_fx.gdshader` (gradación, viñeta,
   aberración, grano) y ceniza flotando alrededor del jugador; [F9] los quita.
 - Vistazo en vídeo del easter egg final: `tests/tour.gd` (cortes, pasos por código).

@@ -71,9 +71,42 @@ func _ready() -> void:
 	Sfx.loop_2d("wind_loop", -18.0)
 
 
+## Modo tester [F10]: dinero infinito e inmortal, para probar el easter egg
+var tester_label: Label
+
+func _tester_mode() -> void:
+	if not player:
+		return
+	if Input.is_action_just_pressed("tester"):
+		player.tester = not player.tester
+		if player.tester:
+			player.points = 999999
+		elif player.points > 50000:
+			player.points = 50000
+		if tester_label == null:
+			var cl := CanvasLayer.new()
+			cl.layer = 20
+			add_child(cl)
+			tester_label = Label.new()
+			tester_label.text = "MODO TESTER · dinero infinito · inmortal  [F10]"
+			tester_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+			tester_label.add_theme_font_size_override("font_size", 16)
+			tester_label.position = Vector2(16, 64)
+			cl.add_child(tester_label)
+		tester_label.visible = player.tester
+		if player.hud:
+			player.hud.announce("Modo tester ACTIVADO" if player.tester else "Modo tester desactivado")
+	if player.tester:
+		player.points = 999999
+		player.health = player.max_health
+		if player.downed and player.has_method("_revive"):
+			player._revive()
+
+
 func _post_fx_follow() -> void:
 	if ash and player:
 		ash.global_position = player.global_position + Vector3.UP * 4.0
+	_tester_mode()
 	if Input.is_action_just_pressed("toggle_fx") and post_fx:
 		post_fx.visible = not post_fx.visible
 		ash.emitting = post_fx.visible
@@ -213,6 +246,7 @@ func _setup_input() -> void:
 	_add_key("zurraspa_special", KEY_G)
 	_add_key("throw_grenade", KEY_Q)
 	_add_key("toggle_fx", KEY_F9)
+	_add_key("tester", KEY_F10)
 	_add_key("weapon_1", KEY_1)
 	_add_key("weapon_2", KEY_2)
 	_add_mouse("shoot", MOUSE_BUTTON_LEFT)

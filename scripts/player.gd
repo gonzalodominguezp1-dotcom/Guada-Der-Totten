@@ -28,6 +28,7 @@ var muzzle: OmniLight3D
 var health := 100.0
 var max_health := 100.0
 var points := 500
+var tester := false          # modo tester [F10]: dinero infinito e inmortal
 var dead := false
 var downed := false
 var down_timer := 0.0
@@ -823,7 +824,7 @@ func drink_perk(p: String) -> void:
 # ---------------------------------------------------------------- daño
 
 func take_damage(amount: float) -> void:
-	if dead or downed:
+	if dead or downed or tester:
 		return
 	health -= amount
 	since_hit = 0.0
