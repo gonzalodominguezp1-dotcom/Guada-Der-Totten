@@ -22,6 +22,16 @@ void fragment() {
 	col = mix(col, vec3(0.18, 0.20, 0.25), veins);
 	float b = smoothstep(1.0 - blood * 0.6, 1.0 - blood * 0.6 + 0.08, texture(noise_tex, p.xy * 0.5 + 7.0).r);
 	col = mix(col, vec3(0.22, 0.02, 0.02), b);
+	// heridas abiertas: rojo oscuro casi negro en el centro
+	float w = texture(noise_tex, p.yz * 0.9 + p.x * 0.4 + 11.0).r;
+	float wound = smoothstep(0.80, 0.86, w) * step(0.15, blood);
+	col = mix(col, mix(vec3(0.35, 0.03, 0.03), vec3(0.06, 0.0, 0.0), smoothstep(0.86, 0.92, w)), wound);
+	// mugre en la parte de abajo y sudor/humedad: brillos sueltos
+	col *= mix(0.72, 1.0, smoothstep(-0.6, 0.4, opos.y));
+	float wet = smoothstep(0.55, 0.75, n2);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.75, 0.25, b);
+	ROUGHNESS = min(mix(0.8, 0.3, wet * 0.6), mix(0.75, 0.2, max(b, wound)));
+	SPECULAR = 0.35 + 0.3 * wet;
+	RIM = 0.25;
+	RIM_TINT = 0.6;
 }

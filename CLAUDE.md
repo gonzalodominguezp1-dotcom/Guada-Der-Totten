@@ -96,7 +96,10 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   las piezas salen torcidas/cruzadas).
 - Puertas comprables en capa 16 (excluida de la navmesh, no hace falta rehornear).
 - Barricadas: capa 8 (bloquean jugador y zombies, no balas).
-- Sonidos: `python3 tools/make_sounds.py assets/sounds` (sintetizados).
+- Sonidos: `python3 tools/make_sounds.py assets/sounds [nombres...]` (sintetizados). Voces de zombie con
+  modelo fuente-filtro (`zombie_voice`): moan, attack, growl (cerca), death y scream (corredores).
+- Bazar: productos con `shaders/product.gdshader` (MultiMesh cajas+botes) y `_bazar_clutter`. Bar Chiqui:
+  `_photo_details()` (cafetera roja, tragaperras, columna roja, cortinas) según la foto del usuario.
 - Prueba: `godot --headless --path . --import` y luego
   `godot --headless --path . -s tests/smoke_test.gd --fixed-fps 60` → debe acabar en "RESULTADO: OK"
   (tarda bastantes minutos). También `tests/loadout_test.gd`, `tests/quest_test.gd` y `tests/bus_ride.gd`.

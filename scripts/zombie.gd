@@ -213,6 +213,33 @@ static func _noise_tex() -> NoiseTexture2D:
 	return _noise
 
 
+static var _glow_mesh: QuadMesh
+
+## Halo naranja de los ojos (se ve en la oscuridad, como en los zombies clásicos)
+static func _eye_glow_mesh() -> QuadMesh:
+	if _glow_mesh:
+		return _glow_mesh
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			var a := pow(clampf(1.0 - d, 0.0, 1.0), 2.2)
+			img.set_pixel(x, y, Color(1.0, 0.55, 0.12, a))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_color = Color(1.6, 1.0, 0.5)
+	m.no_depth_test = false
+	_glow_mesh = QuadMesh.new()
+	_glow_mesh.size = Vector2(0.09, 0.09)
+	_glow_mesh.material = m
+	return _glow_mesh
+
+
 func _skin_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SKIN_SHADER
@@ -329,6 +356,21 @@ func _build_body() -> void:
 	_cap(spine, 0.13, 0.3, Vector3(0, 0.3, 0.0), skin, Vector3(1.1, 1.0, 0.7))      # piel bajo la camisa
 	_cap(spine, 0.055, 0.16, Vector3(0, 0.6, 0.01), skin)                           # cuello
 	_boxm(spine, Vector3(0.16, 0.14, 0.02), Vector3(randf_range(-0.08, 0.08), randf_range(0.2, 0.45), -0.14), blood)
+	# jirones de la camisa colgando
+	for k in randi_range(1, 3):
+		var strip := _boxm(spine, Vector3(randf_range(0.04, 0.08), randf_range(0.12, 0.22), 0.012),
+			Vector3(randf_range(-0.17, 0.17), -0.08, -0.13 if randf() < 0.6 else 0.12), shirt)
+		strip.rotation.z = randf_range(-0.25, 0.25)
+	# a algunos se les ven las costillas por un desgarro
+	if randf() < 0.3 and special == "":
+		var rib_m := StandardMaterial3D.new()
+		rib_m.albedo_color = Color(0.78, 0.72, 0.6)
+		rib_m.roughness = 0.5
+		var gash := _boxm(spine, Vector3(0.15, 0.16, 0.02), Vector3(0.05, 0.3, -0.15), blood)
+		gash.rotation.z = 0.15
+		for r in 4:
+			var rib := _boxm(spine, Vector3(0.13, 0.014, 0.018), Vector3(0.05, 0.24 + r * 0.04, -0.162), rib_m)
+			rib.rotation.z = 0.15
 
 	head = _joint(spine, Vector3(0, 0.68, 0.0))
 	var skull := SphereMesh.new()
@@ -370,6 +412,12 @@ func _build_body() -> void:
 		eo.material_override = eye
 		eo.position = Vector3(0.042 * side, 0.12, -0.115)
 		head.add_child(eo)
+		if special == "":
+			var halo := MeshInstance3D.new()
+			halo.mesh = _eye_glow_mesh()
+			halo.position = Vector3(0.042 * side, 0.12, -0.125)
+			halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			head.add_child(halo)
 	_boxm(head, Vector3(0.03, 0.05, 0.03), Vector3(0, 0.08, -0.12), skin)          # nariz
 	jaw = _joint(head, Vector3(0, 0.03, -0.03))
 	_boxm(jaw, Vector3(0.13, 0.045, 0.1), Vector3(0, -0.02, -0.05), skin)
@@ -682,7 +730,14 @@ func _process(delta: float) -> void:
 	moan_cd -= delta
 	if moan_cd <= 0.0 and special != "npc" and not waiting:
 		moan_cd = randf_range(3.0, 8.0)
-		Sfx.play3d("zombie_moan_%d" % (randi() % 6), global_position + Vector3(0, 1.6, 0), -5.0, randf_range(0.8, 1.15), 30.0)
+		var near: bool = player != null and is_instance_valid(player) and global_position.distance_to(player.global_position) < 5.0
+		if near:
+			Sfx.play3d("zombie_growl_%d" % (randi() % 4), global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.85, 1.1), 20.0)
+			moan_cd = randf_range(1.5, 3.5)
+		elif runner and randf() < 0.3:
+			Sfx.play3d("zombie_scream_%d" % (randi() % 2), global_position + Vector3(0, 1.6, 0), -4.0, randf_range(0.9, 1.15), 40.0)
+		else:
+			Sfx.play3d("zombie_moan_%d" % (randi() % 6), global_position + Vector3(0, 1.6, 0), -5.0, randf_range(0.8, 1.15), 30.0)
 	var moving := Vector2(velocity.x, velocity.z).length()
 	attack_anim = move_toward(attack_anim, 0.0, delta * 2.2)
 	if anim_player:
@@ -1029,6 +1084,8 @@ func _blood(pos: Vector3, amount: int) -> void:
 
 func _die(headshot: bool) -> void:
 	dead = true
+	if special == "" or special == "rival":
+		Sfx.play3d("zombie_death_%d" % (randi() % 4), global_position + Vector3(0, 1.4, 0), -4.0, randf_range(0.85, 1.15), 25.0)
 	if stink:
 		stink.emitting = false
 	collision_layer = 0

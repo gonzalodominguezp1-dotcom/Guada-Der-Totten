@@ -80,6 +80,7 @@ func build(t) -> void:
 	_interior()
 	_bar_counter()
 	_dining()
+	_photo_details()
 	_back_terrace()
 	_corridor()
 	_upper_floor()
@@ -563,6 +564,71 @@ func _bar_counter() -> void:
 			z += rng.randf_range(0.11, 0.16)
 	for z in [-11.6, -9.3, -7.0]:
 		_pendant(Vector3(COUNTER_X, 2.25, z), m_red, 0.5, 4.0)
+
+
+## Detalles sacados de la foto del bar: cafetera roja, grifo de cerveza,
+## tragaperras, columna roja, cortinas amarillas, más cuadros, servilleteros
+## y la vitrina de tapas iluminada.
+func _photo_details() -> void:
+	var back_x := SPLIT_X + 0.38
+	var red_gloss := _m(Color(0.75, 0.05, 0.04), 0.25)
+	red_gloss.metallic = 0.3
+	# cafetera de dos brazos, roja y cromada
+	_box(Vector3(back_x, 1.22, -8.0), Vector3(0.46, 0.42, 0.62), red_gloss, false)
+	for dz in [-0.15, 0.15]:
+		_cyl(Vector3(back_x + 0.26, 1.08, -8.0 + dz), 0.035, 0.035, 0.08, m_chrome, Vector3.ZERO, 10)
+		_box(Vector3(back_x + 0.3, 1.04, -8.0 + dz), Vector3(0.1, 0.02, 0.03), m_black, false)
+	for k in 5:
+		_cyl(Vector3(back_x, 1.47, -8.2 + k * 0.1), 0.035, 0.03, 0.07, _m(Color(0.95, 0.95, 0.93), 0.4), Vector3.ZERO, 8)
+	# grifo de cerveza con el logo dorado
+	_cyl(Vector3(COUNTER_X - 0.1, 1.35, -9.6), 0.04, 0.04, 0.4, m_chrome)
+	_cyl(Vector3(COUNTER_X - 0.1, 1.6, -9.6), 0.09, 0.09, 0.05, m_brass, Vector3(PI * 0.5, 0, 0), 16)
+	_box(Vector3(COUNTER_X - 0.02, 1.48, -9.6), Vector3(0.16, 0.04, 0.04), m_chrome, false)
+	# datáfono / caja en el mostrador
+	_box(Vector3(COUNTER_X, 1.22, -12.2), Vector3(0.3, 0.12, 0.25), m_black, false)
+	var screen := _m(Color(0.2, 0.5, 0.9), 0.3)
+	screen.emission_enabled = true
+	screen.emission = Color(0.3, 0.6, 1.0)
+	screen.emission_energy_multiplier = 0.8
+	var scr := _box(Vector3(COUNTER_X + 0.05, 1.42, -12.2), Vector3(0.02, 0.22, 0.3), screen, false)
+	scr.rotation.z = -0.25
+	# tragaperras al fondo del comedor, con luces
+	var slot := Node3D.new()
+	slot.position = Vector3(3.45, 0, Z_BACK + 0.4)
+	add_child(slot)
+	_box(Vector3(0, 0.8, 0), Vector3(0.65, 1.6, 0.5), _m(Color(0.1, 0.12, 0.35), 0.4), true, slot)
+	var lit := _m(Color(1.0, 0.8, 0.2), 0.4)
+	lit.emission_enabled = true
+	lit.emission = Color(1.0, 0.6, 0.1)
+	lit.emission_energy_multiplier = 1.6
+	_box(Vector3(0, 1.72, 0.05), Vector3(0.6, 0.28, 0.4), lit, false, slot)
+	var reels := _m(Color(0.95, 0.95, 0.9), 0.4)
+	reels.emission_enabled = true
+	reels.emission = Color(0.9, 0.9, 0.8)
+	reels.emission_energy_multiplier = 0.6
+	_box(Vector3(0, 1.15, 0.26), Vector3(0.45, 0.22, 0.02), reels, false, slot)
+	for k in 3:
+		_box(Vector3(-0.15 + k * 0.15, 1.15, 0.275), Vector3(0.06, 0.06, 0.01), [m_red, lit, _m(Color(0.1, 0.6, 0.2), 0.4)][k], false, slot)
+	_box(Vector3(0, 0.85, 0.28), Vector3(0.5, 0.08, 0.06), m_chrome, false, slot)
+	_light(Vector3(3.45, 1.9, Z_BACK + 0.9), Color(1.0, 0.65, 0.3), 0.5, 2.5, false, true)
+	# columna roja en el centro del comedor (como en la foto)
+	_box(Vector3(0.55, 1.5, -9.8), Vector3(0.22, 3.0, 0.22), m_red, true)
+	# cortinas amarillas recogidas a los lados de las ventanas del comedor
+	var curtain := _m(Color(0.86, 0.78, 0.38), 0.95, town.soft_noise, 3.0)
+	for cx in [0.2, 1.4, 2.4, 3.6]:
+		var c := _box(Vector3(cx, 1.75, Z_TERRACE - 0.16), Vector3(0.32, 1.5, 0.05), curtain, false)
+		c.rotation.z = 0.06 if cx in [0.2, 2.4] else -0.06
+		_box(Vector3(cx, 1.3, Z_TERRACE - 0.19), Vector3(0.18, 0.05, 0.03), m_brass, false)
+	_box(Vector3(1.9, 2.55, Z_TERRACE - 0.17), Vector3(3.9, 0.04, 0.04), m_brass, false)
+	# más cuadros y una placa con el nombre en la pared del comedor
+	_frame(Vector3(MX1 - 0.14, 1.85, -7.2), -PI * 0.5, Vector2(0.45, 0.35), Color(0.55, 0.3, 0.2))
+	_frame(Vector3(MX1 - 0.14, 1.75, -9.4), -PI * 0.5, Vector2(0.35, 0.45), Color(0.3, 0.35, 0.45))
+	_frame(Vector3(0.2, 1.95, Z_BACK + 0.13), 0.0, Vector2(0.4, 0.3), Color(0.6, 0.5, 0.3))
+	_frame(Vector3(2.6, 1.95, Z_BACK + 0.13), 0.0, Vector2(0.5, 0.35), Color(0.25, 0.3, 0.2))
+	_frame(Vector3(SPLIT_X + 0.13, 2.55, -12.5), PI * 0.5, Vector2(0.5, 0.35), Color(0.4, 0.25, 0.2))
+	# luz cálida extra sobre las mesas
+	for z in [-7.6, -10.0, -12.2]:
+		_pendant(Vector3(2.5, 2.35, z), m_red, 0.35, 3.5)
 
 
 func _dining() -> void:

@@ -252,11 +252,98 @@ static func bazar(root: Node3D, town) -> void:
 	var fl_l := _light(root, Vector3(1.5, 2.6, -7.5), Color(0.85, 0.92, 1.0), 0.8, 7.0)
 	town.lamps.append({"light": fl_l, "base": 0.8, "mode": "flicker", "speed": 17.0})
 	L._label(root, "TODO A 1 €", Vector3(-3.2, 2.35, -2.66), 48, Color(1.0, 0.85, 0.1), 0.005, 6, Color(0.6, 0.0, 0.0))
+	_bazar_clutter(root, rng, iron)
 	# pieza: el cañón, encima del mostrador
 	var part := PartPickup.new()
 	part.part = "canon"
 	root.add_child(part)
 	part.position = Vector3(4.3, 1.1, -2.5)
+
+
+## Detalles de bazar chino de verdad: tiras de precios, productos colgados de
+## ganchos, cubos y barreños apilados, cosas colgando del techo, carteles de
+## oferta, rombos rojos de la suerte y farolillos con borla dorada.
+static func _bazar_clutter(root: Node3D, rng: RandomNumberGenerator, iron: Material) -> void:
+	var gold := _m(Color(0.95, 0.72, 0.18), 0.3, 0.8)
+	var redm := _m(Color(0.82, 0.06, 0.05), 0.5)
+	var yellow := _m(Color(1.0, 0.85, 0.1), 0.6)
+	# tiras de precios amarillas en el canto de cada balda de las góndolas
+	for gx in [-5.6, -3.2, -0.9]:
+		for lvl in 4:
+			var y := 0.25 + lvl * 0.45
+			for sd in ([1.0] if gx < -5.0 else [1.0, -1.0]):
+				var half := 0.225 if gx < -5.0 else 0.45
+				L._box(root, Vector3(gx + (half + 0.01) * sd, y - 0.02, -6.2), Vector3(0.01, 0.04, 7.0), yellow)
+	# góndola con ganchos: bolsas, juguetes y chanclas colgados (tablero perforado)
+	var peg := _m(Color(0.86, 0.84, 0.78), 0.8)
+	L._box(root, Vector3(-6.75, 1.4, -6.2), Vector3(0.04, 1.8, 7.0), peg)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var bm := BoxMesh.new()
+	var pm := StandardMaterial3D.new()
+	pm.vertex_color_use_as_albedo = true
+	pm.roughness = 0.5
+	bm.material = pm
+	mm.mesh = bm
+	var items: Array = []
+	for row in 3:
+		var z := -9.4
+		while z < -3.0:
+			var sz := Vector3(0.04, rng.randf_range(0.16, 0.32), rng.randf_range(0.12, 0.24))
+			items.append([Transform3D(Basis.from_scale(sz), Vector3(-6.68, 2.05 - row * 0.55 - sz.y * 0.5, z)),
+				Color.from_hsv(rng.randf(), rng.randf_range(0.6, 1.0), rng.randf_range(0.7, 1.0))])
+			z += sz.z + 0.05
+	# cosas colgando del techo: balones, flotadores, escobas, cestas
+	for k in 14:
+		var p := Vector3(rng.randf_range(-6.0, 1.8), 0.0, rng.randf_range(-9.5, -1.8))
+		var h := rng.randf_range(0.12, 0.25)
+		var sz := Vector3(rng.randf_range(0.12, 0.2), h, rng.randf_range(0.12, 0.2))
+		items.append([Transform3D(Basis.from_scale(sz), Vector3(p.x, 2.95 - 0.3 - h * 0.5, p.z)),
+			Color.from_hsv(rng.randf(), 0.8, 0.95)])
+		L._box(root, Vector3(p.x, 2.8, p.z), Vector3(0.008, 0.3, 0.008), iron)
+	# cubos y barreños de plástico apilados junto a la entrada y cajas en el suelo
+	for k in 9:
+		var p := Vector3(rng.randf_range(-6.2, -2.0), 0.0, rng.randf_range(-1.6, -0.6))
+		var stack := rng.randi_range(2, 5)
+		var col := Color.from_hsv(rng.randf(), 0.75, 0.9)
+		for j in stack:
+			items.append([Transform3D(Basis.from_scale(Vector3(0.38, 0.1, 0.38)), Vector3(p.x, 0.06 + j * 0.09, p.z)), col])
+	for k in 8:
+		var p := Vector3(rng.randf_range(-6.0, 2.0), 0.0, rng.randf_range(-9.6, -2.0))
+		if absf(p.x + 5.6) < 0.6 or absf(p.x + 3.2) < 0.7 or absf(p.x + 0.9) < 0.7:
+			continue
+		var sz := Vector3(rng.randf_range(0.35, 0.6), rng.randf_range(0.25, 0.45), rng.randf_range(0.3, 0.5))
+		items.append([Transform3D(Basis.from_scale(sz), Vector3(p.x, sz.y * 0.5, p.z)), Color(0.62, 0.48, 0.3)])
+	mm.instance_count = items.size()
+	for i in items.size():
+		mm.set_instance_transform(i, items[i][0])
+		mm.set_instance_color(i, items[i][1])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	root.add_child(mmi)
+	# rombos rojos de la suerte y cartel dorado sobre el mostrador
+	for p in [Vector3(-6.9, 2.3, -2.5), Vector3(-6.9, 2.3, -9.0), Vector3(6.9, 2.3, -6.5)]:
+		var dmd := L._box(root, p, Vector3(0.02, 0.5, 0.5), redm)
+		dmd.rotation.x = PI * 0.25
+		var c := L._cyl(root, p + Vector3(0.02 * (-1.0 if p.x > 0 else 1.0), 0, 0), 0.12, 0.12, 0.012, gold, Vector3(0, 0, PI * 0.5), 16)
+	var banner := L._box(root, Vector3(5.0, 2.45, -5.0), Vector3(2.6, 0.4, 0.04), redm)
+	L._label(banner, "PRECIOS BAJOS · NOVEDADES", Vector3(0, 0, 0.03), 40, Color(1.0, 0.85, 0.2), 0.0045, 6, Color(0.4, 0.0, 0.0))
+	for p in [Vector3(-1.0, 2.15, -1.2), Vector3(-4.4, 2.15, -5.5)]:
+		var t := L._box(root, p, Vector3(0.9, 0.3, 0.02), yellow)
+		L._label(t, "OFERTA", Vector3(0, 0, 0.02), 44, Color(0.85, 0.05, 0.05), 0.0045)
+		L._box(root, p + Vector3(0, 0.42, 0), Vector3(0.006, 0.55, 0.006), iron)
+	# borlas y aros dorados de los farolillos
+	for p in [Vector3(-4.4, 2.5, -2.2), Vector3(-2.0, 2.5, -4.5), Vector3(2.2, 2.5, -2.5), Vector3(-4.4, 2.5, -8.0), Vector3(0.4, 2.5, -7.5)]:
+		L._cyl(root, p + Vector3(0, 0.17, 0), 0.08, 0.08, 0.04, gold)
+		L._cyl(root, p - Vector3(0, 0.17, 0), 0.08, 0.08, 0.04, gold)
+		L._box(root, p - Vector3(0, 0.32, 0), Vector3(0.04, 0.24, 0.04), _m(Color(0.9, 0.1, 0.05), 0.9))
+	# expositor de gafas de sol y gorras junto al mostrador
+	L._cyl(root, Vector3(3.2, 0.9, -0.9), 0.03, 0.03, 1.8, iron)
+	for k in 10:
+		var a := k * TAU / 10.0
+		L._box(root, Vector3(3.2 + cos(a) * 0.18, 1.2 + (k % 3) * 0.22, -0.9 + sin(a) * 0.18), Vector3(0.12, 0.04, 0.04),
+			_m(Color.from_hsv(rng.randf(), 0.5, 0.25), 0.2))
 
 
 ## Góndola de estanterías con productos de colores (MultiMesh)
@@ -271,34 +358,68 @@ static func _gondola(root: Node3D, c: Vector3, length: float, mat: Material, rng
 	mm.use_colors = true
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1, 1, 1)
-	var pm := StandardMaterial3D.new()
-	pm.vertex_color_use_as_albedo = true
-	pm.roughness = 0.6
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://shaders/product.gdshader")
 	bm.material = pm
 	mm.mesh = bm
+	# segundo MultiMesh con botes y botellas (cilindros)
+	var mc := MultiMesh.new()
+	mc.transform_format = MultiMesh.TRANSFORM_3D
+	mc.use_colors = true
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.5
+	cm.bottom_radius = 0.5
+	cm.height = 1.0
+	cm.radial_segments = 10
+	cm.rings = 1
+	cm.material = pm
+	mc.mesh = cm
 	var items: Array = []
+	var cans: Array = []
 	var sides := [1.0] if one_side else [1.0, -1.0]
+	# paleta de envases: colores apagados de cartón y plástico con algún tono vivo
+	var pal := [Color(0.85, 0.82, 0.74), Color(0.62, 0.45, 0.3), Color(0.2, 0.35, 0.6), Color(0.75, 0.15, 0.12),
+		Color(0.95, 0.75, 0.2), Color(0.25, 0.5, 0.3), Color(0.9, 0.9, 0.92), Color(0.55, 0.25, 0.5), Color(0.15, 0.15, 0.18)]
 	for lvl in 4:
 		var y := 0.25 + lvl * 0.45
-		var t := -length * 0.5 + 0.15
-		while t < length * 0.5 - 0.15:
-			var sz := Vector3(rng.randf_range(0.12, 0.28), rng.randf_range(0.12, 0.35), rng.randf_range(0.12, 0.25))
-			for sd in sides:
-				var pos: Vector3
-				if along_x:
-					pos = Vector3(t, y + sz.y * 0.5, size.z * 0.5 * sd + sz.z * 0.5 * sd)
-				else:
-					pos = Vector3(size.x * 0.5 * sd + sz.z * 0.5 * sd, y + sz.y * 0.5, t)
-				var col := Color.from_hsv(rng.randf(), rng.randf_range(0.5, 0.9), rng.randf_range(0.6, 1.0))
-				items.append([Transform3D(Basis.from_scale(sz), c + pos), col])
-			t += sz.x + 0.03
-	mm.instance_count = items.size()
-	for i in items.size():
-		mm.set_instance_transform(i, items[i][0])
-		mm.set_instance_color(i, items[i][1])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	root.add_child(mmi)
+		var t := -length * 0.5 + 0.1
+		var round_shelf := rng.randf() < 0.3
+		while t < length * 0.5 - 0.1:
+			var w := rng.randf_range(0.07, 0.17)
+			var h := rng.randf_range(0.1, 0.3)
+			var run := rng.randi_range(3, 7)            # varias unidades iguales seguidas, como en la tienda
+			var col: Color = pal[rng.randi() % pal.size()]
+			col = col.lerp(Color.from_hsv(rng.randf(), 0.7, 0.9), rng.randf_range(0.0, 0.35))
+			col.a = rng.randf()
+			for u in run:
+				if t > length * 0.5 - 0.1:
+					break
+				for sd in sides:
+					for depth in 2:
+						var dz: float = (0.05 + depth * (w + 0.01)) * sd
+						var pos: Vector3
+						if along_x:
+							pos = Vector3(t, y + h * 0.5, size.z * 0.5 * sd + dz - 0.04 * sd)
+						else:
+							pos = Vector3(size.x * 0.5 * sd + dz - 0.04 * sd, y + h * 0.5, t)
+						if round_shelf:
+							cans.append([Transform3D(Basis.from_scale(Vector3(w, h, w)), c + pos), col])
+						else:
+							items.append([Transform3D(Basis.from_scale(Vector3(w if along_x else w * 0.9, h, w * 0.9 if along_x else w)), c + pos), col])
+				t += w + 0.012
+			t += 0.02
+	for pair in [[mm, items], [mc, cans]]:
+		var m: MultiMesh = pair[0]
+		var arr: Array = pair[1]
+		if arr.is_empty():
+			continue
+		m.instance_count = arr.size()
+		for i in arr.size():
+			m.set_instance_transform(i, arr[i][0])
+			m.set_instance_color(i, arr[i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = m
+		root.add_child(mmi)
 
 
 # ---------------------------------------------------------------- L'Antica

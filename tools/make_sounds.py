@@ -145,7 +145,7 @@ def flesh_hit():
                tone(lambda t: 90 - 40 * t, d) * env_exp(d, 0.05))
 
 
-def zombie_moan(seed, dur=1.8, base=95.0):
+def _old_zombie_moan(seed, dur=1.8, base=95.0):
     r = np.random.default_rng(seed)
     t = t_axis(dur)
     vib = 1 + 0.06 * np.sin(2 * np.pi * r.uniform(4, 7) * t) + 0.03 * lowpass_fast(r.uniform(-1, 1, len(t)), 8, 1) * 20
@@ -161,7 +161,7 @@ def zombie_moan(seed, dur=1.8, base=95.0):
     return (voice * env + rasp)
 
 
-def zombie_attack(seed):
+def _old_zombie_attack(seed):
     r = np.random.default_rng(seed)
     d = 0.8
     t = t_axis(d)
@@ -485,6 +485,90 @@ def victory():
     return jingle_notes([72, 76, 79, 84, None, 79, 84, 88], step=0.2, wave_shape="square")
 
 
+# ---------------------------------------------------------------- voz de zombie
+# Modelo fuente-filtro: pulsos glotales irregulares (con "vocal fry" y
+# subarmónicos) que pasan por resonadores de formantes, más aire y gorgoteo.
+def _resonator(x, f, bw):
+    from scipy.signal import lfilter
+    r = np.exp(-np.pi * bw / SR)
+    th = 2 * np.pi * f / SR
+    return lfilter([1 - r], [1, -2 * r * np.cos(th), r * r], x)
+
+
+def _glottal(f0, r, jitter=0.04, fry=0.3):
+    n = len(f0)
+    out = np.zeros(n)
+    ph = 0.0
+    i = 0
+    while i < n:
+        period = SR / max(f0[int(i)] * (1 + r.normal(0, jitter)), 20.0)
+        if r.random() < fry:
+            period *= r.uniform(1.6, 2.4)      # pulso saltado: carraspeo
+        j = int(i)
+        if j < n:
+            w = min(int(period * 0.6), n - j)
+            k = np.arange(w)
+            out[j:j + w] += np.sin(np.pi * k / max(w, 1)) ** 2 * r.uniform(0.6, 1.0)
+        i += period
+    return np.diff(out, prepend=0.0)
+
+
+def zombie_voice(seed, dur, base, formants, breath=0.25, fry=0.3, attack=0.12, release=0.4, rise=0.0):
+    r = np.random.default_rng(seed)
+    t = t_axis(dur)
+    wob = lowpass_fast(r.uniform(-1, 1, len(t)), 6, 1) * 30
+    f0 = base * (1 + rise * t / dur + 0.12 * np.sin(np.pi * t / dur) + 0.05 * wob)
+    src = _glottal(f0, r, fry=fry) * 6.0
+    air = noise(dur) * breath
+    v = np.zeros(len(t))
+    for f, bw, g in formants:
+        drift = 1 + 0.06 * np.sin(2 * np.pi * r.uniform(0.3, 1.0) * t)
+        v += _resonator(src + air * 0.5, f * drift.mean(), bw) * g
+    gurgle = 1 + 0.5 * np.sin(2 * np.pi * r.uniform(18, 32) * t) * (lowpass_fast(r.uniform(-1, 1, len(t)), 3, 1) * 40 > 0.1)
+    env = np.clip(t / attack, 0, 1) * np.clip((dur - t) / release, 0, 1)
+    rasp = bandpass(noise(dur), 1800, 5000) * breath * 0.6
+    x = (v * gurgle + rasp) * env
+    return x / (np.max(np.abs(x)) + 1e-9)
+
+
+VOWELS = {
+    "o": [(450, 90, 1.0), (850, 120, 0.6), (2500, 200, 0.12)],
+    "a": [(700, 110, 1.0), (1150, 130, 0.6), (2600, 220, 0.15)],
+    "u": [(330, 80, 1.0), (750, 110, 0.4), (2300, 200, 0.08)],
+    "e": [(520, 90, 0.9), (1700, 160, 0.5), (2600, 220, 0.15)],
+}
+
+
+def zombie_moan(seed, dur=1.8, base=95.0):
+    v = ["o", "a", "u", "o", "a", "u"][seed % 6]
+    return zombie_voice(seed, dur, base * 0.9, VOWELS[v], breath=0.3, fry=0.35, attack=0.2, release=0.6)
+
+
+def zombie_attack(seed):
+    v = ["a", "e", "a"][seed % 3]
+    x = zombie_voice(seed, 0.75, 150, VOWELS[v], breath=0.55, fry=0.15, attack=0.03, release=0.35, rise=0.5)
+    return x * np.exp(-t_axis(0.75) / 0.45)
+
+
+def zombie_growl(seed):
+    # gruñido grave y corto cuando te tienen cerca
+    x = zombie_voice(seed, 0.9, 62, VOWELS["u"], breath=0.4, fry=0.6, attack=0.05, release=0.3)
+    return x
+
+
+def zombie_death(seed):
+    r = np.random.default_rng(seed)
+    d = 1.1
+    x = zombie_voice(seed, d, 120, VOWELS["a"], breath=0.5, fry=0.5, attack=0.02, release=0.8, rise=-0.6)
+    gurg = bandpass(noise(d), 150, 600) * np.exp(-t_axis(d) / 0.5) * 0.4
+    return x * np.exp(-t_axis(d) / 0.6) + gurg
+
+
+def zombie_scream(seed):
+    x = zombie_voice(seed, 1.2, 260, VOWELS["a"], breath=0.7, fry=0.1, attack=0.05, release=0.5, rise=0.25)
+    return x
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/sounds"
     os.makedirs(out, exist_ok=True)
@@ -534,6 +618,11 @@ def main():
         sounds[f"zombie_moan_{i}"] = zombie_moan(10 + i, dur=1.4 + 0.3 * (i % 3), base=80 + 12 * i)
     for i in range(3):
         sounds[f"zombie_attack_{i}"] = zombie_attack(40 + i)
+    for i in range(4):
+        sounds[f"zombie_growl_{i}"] = zombie_growl(60 + i)
+        sounds[f"zombie_death_{i}"] = zombie_death(70 + i)
+    for i in range(2):
+        sounds[f"zombie_scream_{i}"] = zombie_scream(80 + i)
     gains = {"wind_loop": 0.5, "machine_hum": 0.4, "round_start": 0.8}
     only = set(sys.argv[2:])   # opcional: generar solo estos sonidos
     for name, x in sounds.items():
