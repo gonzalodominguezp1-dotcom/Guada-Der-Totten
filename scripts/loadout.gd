@@ -25,16 +25,16 @@ const SPOTS := [
 	["ayuntamiento", "wall", "thompson", Vector3(5.0, 1.45, 0.06), 0.0, false],
 	["ayuntamiento", "box", "la Plaza Consistorial", Vector3(5.6, 0, 1.0), 0.0, false],
 	# Instituto (vestíbulo)
-	["instituto", "wall", "subfusil", Vector3(-8.5, 1.45, -3.6), PI * 0.5, false],
+	["instituto", "wall", "a_mp5", Vector3(-8.5, 1.45, -3.6), PI * 0.5, false],
 	["instituto", "box", "el Instituto", Vector3(-5.8, 0, -7.9), 0.0, false],
 	# Segundo Guada (Calle Artes 22)
-	["artes22", "wall", "corredera", Vector3(-2.0, 1.4, -0.14), 0.0, false],
+	["artes22", "wall", "a_spas12", Vector3(-2.0, 1.4, -0.14), 0.0, false],
 	["artes22", "box", "Segundo Guada", Vector3(-5.6, 0, 2.6), 0.0, false],
 	# Skatepark
-	["skatepark", "wall", "ak", Vector3(8.0, 1.45, -15.5), 0.0, true],
+	["skatepark", "wall", "a_ak47", Vector3(8.0, 1.45, -15.5), 0.0, true],
 	["skatepark", "box", "el Skatepark", Vector3(-12.0, 0.08, -12.0), 0.0, false],
 	# Tanatorio (junto al portal)
-	["tanatorio", "wall", "carabina", Vector3(-14.0, 1.45, 34.0), PI * 0.5, true],
+	["tanatorio", "wall", "a_m4a1", Vector3(-14.0, 1.45, 34.0), PI * 0.5, true],
 ]
 
 

@@ -66,7 +66,10 @@ var repath := 0.0
 var moan_cd := 0.0
 var head_tilt := 0.0
 var special := ""            # "" normal, "panzer" (L'Antica) o "npc" (skatepark)
-var waiting := false         # quieto mirándote hasta que lo despiertan (Triger junto a su coche)
+var waiting := false
+var party_center = null       # Vector3: fiesta de la charanga (no atacan, bailan en corro)
+var party_phase := 0.0
+var uncounted := false        # no cuenta en la ronda (desafío del tanatorio, músicos)         # quieto mirándote hasta que lo despiertan (Triger junto a su coche)
 var stripped := false        # npc: ya le has quitado los calzoncillos
 var no_drop := false         # especiales que no sueltan nada (los del jefe final)
 var nametag := ""            # nombre encima de la cabeza (Triger, el rival de Lito...)
@@ -596,6 +599,9 @@ func _physics_process(delta: float) -> void:
 	elif not player.downed and state == State.WANDER and special != "npc" and not waiting:
 		state = State.CHASE
 
+	if party_center != null and state != State.RISING and state != State.TO_WINDOW and state != State.TEARING:
+		_party(delta)
+		return
 	if (state == State.TO_WINDOW or state == State.TEARING) and not is_instance_valid(window):
 		window = null
 		state = State.CHASE
@@ -652,6 +658,30 @@ func _physics_process(delta: float) -> void:
 		_face(move_dir, delta)
 	velocity.x = move_dir.x * spd
 	velocity.z = move_dir.z * spd
+	move_and_slide()
+
+
+## Fiesta de la charanga: van hasta el Chiqui y dan vueltas en corro bailando
+func _party(delta: float) -> void:
+	var c: Vector3 = party_center
+	var off := global_position - c
+	off.y = 0.0
+	var r := off.length()
+	var move_dir := Vector3.ZERO
+	party_phase += delta
+	if r > 6.0:
+		move_dir = _nav_dir(c, delta)
+	else:
+		var tang := Vector3(-off.z, 0, off.x).normalized() if r > 0.1 else Vector3.RIGHT
+		var radial := -off.normalized() * (r - 3.2) * 0.6 if r > 0.1 else Vector3.ZERO
+		move_dir = (tang + radial).normalized()
+		# saltitos y brazos arriba al ritmo (132 bpm)
+		var beat := party_phase * 2.2
+		visual.position.y = absf(sin(beat * PI)) * 0.18
+		visual.rotation.z = sin(beat * PI) * 0.12
+	_face(move_dir, delta)
+	velocity.x = move_dir.x * 2.6
+	velocity.z = move_dir.z * 2.6
 	move_and_slide()
 
 
@@ -731,7 +761,10 @@ func _process(delta: float) -> void:
 	if moan_cd <= 0.0 and special != "npc" and not waiting:
 		moan_cd = randf_range(3.0, 8.0)
 		var near: bool = player != null and is_instance_valid(player) and global_position.distance_to(player.global_position) < 5.0
-		if near:
+		if party_center != null:
+			Sfx.play3d("zombie_lolo_%d" % (randi() % 3), global_position + Vector3(0, 1.6, 0), -4.0, randf_range(0.9, 1.1), 30.0)
+			moan_cd = randf_range(2.0, 4.0)
+		elif near:
 			Sfx.play3d("zombie_growl_%d" % (randi() % 4), global_position + Vector3(0, 1.6, 0), -3.0, randf_range(0.85, 1.1), 20.0)
 			moan_cd = randf_range(1.5, 3.5)
 		elif runner and randf() < 0.3:

@@ -569,6 +569,103 @@ def zombie_scream(seed):
     return x
 
 
+# ---------------------------------------------------------------- explosiones y MOAB
+def explosion(seed=0, dur=1.6, big=False):
+    r = np.random.default_rng(seed)
+    t = t_axis(dur)
+    body = lowpass_fast(r.uniform(-1, 1, len(t)), 900 if not big else 500) * np.exp(-t / (0.35 if not big else 1.2))
+    thump = np.sin(2 * np.pi * (55 - 25 * t / dur) * t) * np.exp(-t / (0.25 if not big else 0.8)) * 1.5
+    crack = bandpass(noise(dur), 1500, 6000) * np.exp(-t / 0.05) * 0.6
+    rumble = lowpass_fast(r.uniform(-1, 1, len(t)), 120) * 6 * np.clip(t / 0.2, 0, 1) * np.exp(-t / (0.9 if not big else 2.5))
+    return body * 3 + thump + crack + rumble
+
+
+def launcher_shot():
+    d = 0.9
+    t = t_axis(d)
+    whoosh = bandpass(noise(d), 300, 3000) * np.exp(-t / 0.35)
+    pop = np.sin(2 * np.pi * 90 * t) * np.exp(-t / 0.06)
+    return whoosh + pop * 1.2
+
+
+def radio_call():
+    # radio con estática, pitidos de confirmación y un tono de "llamada aceptada" (original)
+    d = 2.4
+    t = t_axis(d)
+    stat = bandpass(noise(d), 800, 4000) * 0.35 * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t))
+    beeps = sum(at(tone(1200, 0.09) * 0.7, s, d) for s in (0.25, 0.4, 0.55))
+    chirp = at(tone(lambda tt: 600 + 900 * tt, 0.35, "square") * 0.25, 1.6, d)
+    return stat * np.clip((d - t) / 0.3, 0, 1) + beeps + chirp
+
+
+def moab_beep():
+    return tone(1000, 0.12, "square") * 0.5 * np.exp(-t_axis(0.12) / 0.08)
+
+
+def moab_whistle():
+    d = 2.2
+    f = lambda tt: 1600 - 1100 * (tt / d)
+    return tone(f, d) * np.clip(t_axis(d) / 0.3, 0, 1) * 0.5 + bandpass(noise(d), 400, 2500) * 0.2 * t_axis(d) / d
+
+
+# ---------------------------------------------------------------- charanga (melodía original)
+def _brass(f, d, vel=1.0):
+    t = t_axis(d)
+    env = np.clip(t / 0.03, 0, 1) * np.clip((d - t) / 0.05, 0, 1) * (0.85 + 0.15 * np.exp(-t / 0.1))
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t / 0.2, 0, 1)
+    x = tone(lambda tt: f * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * tt)), d, "saw")
+    return lowpass_fast(x, min(4000, f * 5)) * env * vel
+
+
+def charanga():
+    bpm = 132.0
+    beat = 60.0 / bpm
+    bars = 24
+    dur = bars * 4 * beat + 1.0
+    out = np.zeros(int(SR * dur))
+    m = lambda n: 440.0 * 2 ** ((n - 69) / 12)
+    # acordes por compás (I IV V I en Sol mayor, y una vuelta en Mi menor)
+    prog = [55, 55, 60, 62, 55, 55, 62, 55, 52, 52, 60, 62, 55, 60, 62, 55]
+    # melodía original de trompeta: figuras saltarinas de charanga
+    motif_a = [(67, 1), (71, 0.5), (74, 0.5), (76, 1), (74, 1), (71, 0.5), (69, 0.5), (67, 1), (0, 1), (69, 1), (71, 1)]
+    motif_b = [(72, 0.5), (74, 0.5), (76, 1), (79, 1), (76, 0.5), (74, 0.5), (72, 1), (71, 1), (69, 1), (67, 1)]
+    melody = (motif_a + motif_b) * 6
+    tpos = 0.0
+    for n, ln in melody:
+        if tpos > dur - 1.5:
+            break
+        if n:
+            out += at(_brass(m(n), ln * beat * 0.92, 0.55), tpos, dur)
+            out += at(_brass(m(n - 4 if n % 2 else n - 3), ln * beat * 0.92, 0.25), tpos, dur)   # segunda voz
+        tpos += ln * beat
+    for b in range(bars * 4):
+        root = prog[(b // 4) % len(prog)]
+        tb = b * beat
+        # tuba: tónica en 1 y 3, quinta en 2 y 4
+        bn = root - 24 + (7 if b % 2 else 0)
+        out += at(_brass(m(bn), beat * 0.6, 0.6), tb, dur)
+        # bombo y platillo de charanga
+        if b % 2 == 0:
+            k = t_axis(0.25)
+            out += at(np.sin(2 * np.pi * (70 - 30 * k / 0.25) * k) * np.exp(-k / 0.12) * 0.9, tb, dur)
+        else:
+            out += at(bandpass(noise(0.3), 3000, 9000) * np.exp(-t_axis(0.3) / 0.15) * 0.35, tb, dur)
+        # caja en contratiempo
+        out += at(bandpass(noise(0.12), 800, 5000) * np.exp(-t_axis(0.12) / 0.04) * 0.25, tb + beat * 0.5, dur)
+    return out
+
+
+def zombie_lolo(seed):
+    # zombies cantando "lo-lo-lo-lo" (sílabas sueltas con la voz de zombie)
+    r = np.random.default_rng(seed)
+    d = 2.2
+    out = np.zeros(int(SR * d))
+    for k in range(7):
+        syl = zombie_voice(seed * 10 + k, 0.24, 110 + 15 * ((k + seed) % 4), VOWELS["o"], breath=0.2, fry=0.2, attack=0.04, release=0.1)
+        out += at(syl, 0.05 + k * 0.29, d)
+    return out
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/sounds"
     os.makedirs(out, exist_ok=True)
@@ -623,6 +720,15 @@ def main():
         sounds[f"zombie_death_{i}"] = zombie_death(70 + i)
     for i in range(2):
         sounds[f"zombie_scream_{i}"] = zombie_scream(80 + i)
+    sounds["explosion"] = explosion(1)
+    sounds["launcher"] = launcher_shot()
+    sounds["moab_blast"] = explosion(7, 5.0, True)
+    sounds["radio_call"] = radio_call()
+    sounds["moab_beep"] = moab_beep()
+    sounds["moab_whistle"] = moab_whistle()
+    sounds["charanga"] = charanga()
+    for i in range(3):
+        sounds[f"zombie_lolo_{i}"] = zombie_lolo(90 + i)
     gains = {"wind_loop": 0.5, "machine_hum": 0.4, "round_start": 0.8}
     only = set(sys.argv[2:])   # opcional: generar solo estos sonidos
     for name, x in sounds.items():

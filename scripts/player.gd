@@ -506,6 +506,9 @@ func shoot() -> void:
 		if hit.is_empty():
 			continue
 		var col = hit["collider"]
+		if d.has("explosive"):
+			explode(hit["position"], float(d["explosive"]), float(d["damage"]) * (99.0 if instakill else 1.0))
+			continue
 		if col and col.has_method("take_hit"):
 			var dist := from.distance_to(hit["position"])
 			var dmg: float = d["damage"]
@@ -528,6 +531,22 @@ func shoot() -> void:
 	_update_hud()
 	if ammo[id]["mag"] == 0 and ammo[id]["reserve"] > 0:
 		reload()
+
+
+## Explosión (lanzadores): daña a los zombies del radio con caída suave; el
+## jugador no se hace daño con sus propios cohetes.
+func explode(pos: Vector3, radius: float, dmg: float) -> void:
+	Sfx.play3d("explosion", pos, 4.0, randf_range(0.9, 1.1), 120.0)
+	var fx: Node3D = load("res://scripts/explosion_fx.gd").new()
+	get_tree().current_scene.add_child(fx)
+	fx.global_position = pos
+	fx.radius = radius
+	for z in get_tree().get_nodes_in_group("zombies"):
+		if z.dead:
+			continue
+		var dd: float = z.global_position.distance_to(pos)
+		if dd < radius:
+			z.take_hit(dmg * lerpf(1.0, 0.35, dd / radius), z.global_position + Vector3.UP, self)
 
 
 # ---------------------------------------------------------------- Cañón de Zurraspa

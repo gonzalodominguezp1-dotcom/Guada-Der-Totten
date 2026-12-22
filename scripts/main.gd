@@ -19,6 +19,8 @@ var flicker_t := 0.0
 var powerups := {}   # nombre -> segundos restantes
 var parts := {}      # piezas del Cañón de Zurraspa conseguidas
 var quest: Node      # easter egg final (Triger, Lito, la vaca y Salva)
+var moab: Node       # easter egg secundario: Radio de las MOAB (tanatorio)
+var chirigota: Node  # easter egg secundario: cubatas con leche y fiesta en el Chiqui
 var env: Environment
 var in_tanatorio := false
 var current_level = null     # null = pueblo; si no, tanatorio o skatepark
@@ -67,6 +69,14 @@ func _ready() -> void:
 	quest.name = "Quest"
 	add_child(quest)
 	quest.setup(self)
+	moab = load("res://scripts/moab_challenge.gd").new()
+	moab.name = "Moab"
+	add_child(moab)
+	moab.setup(self)
+	chirigota = load("res://scripts/chirigota.gd").new()
+	chirigota.name = "Chirigota"
+	add_child(chirigota)
+	chirigota.setup(self)
 	rounds.start()
 	Sfx.loop_2d("wind_loop", -18.0)
 
@@ -107,6 +117,8 @@ func _post_fx_follow() -> void:
 	if ash and player:
 		ash.global_position = player.global_position + Vector3.UP * 4.0
 	_tester_mode()
+	if Input.is_action_just_pressed("moab") and moab and player:
+		moab.request_moab(player)
 	if Input.is_action_just_pressed("toggle_fx") and post_fx:
 		post_fx.visible = not post_fx.visible
 		ash.emitting = post_fx.visible
@@ -247,6 +259,7 @@ func _setup_input() -> void:
 	_add_key("throw_grenade", KEY_Q)
 	_add_key("toggle_fx", KEY_F9)
 	_add_key("tester", KEY_F10)
+	_add_key("moab", KEY_B)
 	_add_key("weapon_1", KEY_1)
 	_add_key("weapon_2", KEY_2)
 	_add_mouse("shoot", MOUSE_BUTTON_LEFT)

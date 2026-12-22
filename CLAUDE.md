@@ -110,3 +110,14 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   NO se usan modelos ni sonidos sacados de juegos comerciales.
 - Triger espera de pie junto a su Clio negro (`zombie.hold()`/`wake()`); al darle al coche (disparo,
   [F] o la leche) dice "¡No toques mi coche!" y va a por ti. El vino está en el mostrador del bazar.
+- Arsenal del catálogo del colega (49 armas con nombres reales, ids "a_<id>", escudo no incluido): en
+  weapons.gd con modelo CC0 por categoría; lanzadores con modelo `_launcher` y clave "explosive"
+  (`player.explode`, `scripts/explosion_fx.gd`). Salen en la caja; 4 en paredes (MP5, SPAS-12, AK-47, M4A1).
+- Easter egg secundario Radio de las MOAB (`scripts/moab_challenge.gd`, nodo "Moab"): botón y mesa en el
+  aparcamiento del tanatorio; ronda normal parada (`rounds.paused`), portal apagado, oleada + Panzers
+  (`zombie.uncounted`), radio → mesa → radio personal; [B] pide MOAB (10 s, mata y pasa de ronda; 20 min
+  por jugador; una a la vez). Voz/sonidos de radio originales (nada de audio de juegos comerciales).
+- Easter egg secundario Chirigota (`scripts/chirigota.gd`): 3 cubatas sin aviso (plaza junto a Double Tap,
+  "casa de Mr Fran" = provisional junto a la de Wawa, skatepark) → charanga del Chiqui: música de charanga
+  ORIGINAL (`charanga` en make_sounds.py; no se usa la canción real), músicos y `zombie.party_center`.
+- Prueba de los secundarios y del arsenal: `tests/side_eggs_test.gd`.

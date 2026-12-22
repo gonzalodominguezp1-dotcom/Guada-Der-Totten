@@ -68,8 +68,11 @@ func _next_round() -> void:
 	spawn_cd = 0.0
 
 
+var paused := false          # desafío del tanatorio: la ronda normal se para
+
+
 func _process(delta: float) -> void:
-	if between or player == null or player.dead:
+	if between or paused or player == null or player.dead:
 		return
 	spawn_cd -= delta
 	respawn_cd -= delta
@@ -137,6 +140,10 @@ func _spawn() -> bool:
 func on_zombie_died(z) -> void:
 	if game and game.has_method("on_zombie_killed"):
 		game.on_zombie_killed(z)
+	if z.uncounted:
+		if game and game.get("moab") and game.moab:
+			game.moab.on_challenge_zombie_died(z)
+		return
 	if z.special != "":
 		# los especiales no cuentan en la ronda; sueltan su pieza
 		var part: String = {"panzer": "tele", "npc": "calzoncillo", "triger": "ojo"}.get(z.special, "")
