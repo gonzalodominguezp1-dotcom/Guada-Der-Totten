@@ -121,3 +121,12 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   "casa de Mr Fran" = provisional junto a la de Wawa, skatepark) → charanga del Chiqui: música de charanga
   ORIGINAL (`charanga` en make_sounds.py; no se usa la canción real), músicos y `zombie.party_center`.
 - Prueba de los secundarios y del arsenal: `tests/side_eggs_test.gd`.
+- Relieve sin texturas: `shaders/bump.gdshaderinc` (`bump_normal`, derivadas de una altura procedural) en
+  fachadas, aceras, asfalto, adoquín y piel/ropa de zombies. Humedad en la base de las fachadas.
+- Grafitis de la Sala Groove: texturas `assets/graffiti/*.webp` hechas con `tools/make_graffiti.py` (cairo,
+  letras originales) y `Landmarks._graffiti()`.
+- Caras: `shaders/face_wrap.gdshader` proyecta la foto sobre media esfera (ya no es un cartón plano).
+- Iluminación: farolas de sodio naranjas y ~22 % de mercurio verdosas con halo (`_lamp_halo_mesh`), luz
+  ambiente/niebla azul fría, tanatorio con niebla verdosa y bidones ardiendo (`scripts/ambience.gd`).
+- Zombies realistas: si se ponen FBX/GLB de Mixamo (walk, run, attack, death, rise) en `assets/zombies/`,
+  `zombie.gd` los usa en vez del cuerpo procedural.

@@ -293,6 +293,23 @@ func _cap(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material, scl :
 	return mi
 
 
+## Elipsoide (esfera escalada a "s"): formas blandas en vez de cajas
+func _ell(parent: Node3D, s: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+	var m := SphereMesh.new()
+	m.radius = 0.5
+	m.height = 1.0
+	m.radial_segments = 12
+	m.rings = 6
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.position = pos
+	mi.rotation = rot
+	mi.scale = s
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
 func _boxm(parent: Node3D, s: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
 	var b := BoxMesh.new()
 	b.size = s
@@ -345,7 +362,7 @@ func _build_body() -> void:
 		_cap(leg, 0.075, 0.5, Vector3(0, -0.22, 0), pants)
 		var knee := _joint(leg, Vector3(0, -0.45, 0))
 		_cap(knee, 0.06, 0.48, Vector3(0, -0.22, 0), pants)
-		_boxm(knee, Vector3(0.1, 0.07, 0.25), Vector3(0, -0.46, -0.05), shoe)
+		_ell(knee, Vector3(0.11, 0.08, 0.27), Vector3(0, -0.46, -0.05), shoe)
 		if side < 0:
 			leg_l = leg
 			knee_l = knee
@@ -358,7 +375,7 @@ func _build_body() -> void:
 	_cap(spine, 0.18, 0.4, Vector3(0, 0.36, 0), shirt, Vector3(1.3, 1.0, 0.78))     # pecho
 	_cap(spine, 0.13, 0.3, Vector3(0, 0.3, 0.0), skin, Vector3(1.1, 1.0, 0.7))      # piel bajo la camisa
 	_cap(spine, 0.055, 0.16, Vector3(0, 0.6, 0.01), skin)                           # cuello
-	_boxm(spine, Vector3(0.16, 0.14, 0.02), Vector3(randf_range(-0.08, 0.08), randf_range(0.2, 0.45), -0.14), blood)
+	_ell(spine, Vector3(0.18, 0.16, 0.03), Vector3(randf_range(-0.08, 0.08), randf_range(0.2, 0.45), -0.13), blood)
 	# jirones de la camisa colgando
 	for k in randi_range(1, 3):
 		var strip := _boxm(spine, Vector3(randf_range(0.04, 0.08), randf_range(0.12, 0.22), 0.012),
@@ -421,9 +438,14 @@ func _build_body() -> void:
 			halo.position = Vector3(0.042 * side, 0.12, -0.125)
 			halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			head.add_child(halo)
-	_boxm(head, Vector3(0.03, 0.05, 0.03), Vector3(0, 0.08, -0.12), skin)          # nariz
+	_ell(head, Vector3(0.035, 0.06, 0.04), Vector3(0, 0.08, -0.12), skin)          # nariz
+	# orejas, cejas marcadas y pómulos: rompen la bola de la cabeza
+	for side in [-1.0, 1.0]:
+		_ell(head, Vector3(0.025, 0.06, 0.045), Vector3(0.112 * side, 0.1, 0.0), skin)
+		_ell(head, Vector3(0.06, 0.025, 0.04), Vector3(0.045 * side, 0.155, -0.09), skin)
+		_ell(head, Vector3(0.05, 0.04, 0.05), Vector3(0.06 * side, 0.07, -0.075), skin)
 	jaw = _joint(head, Vector3(0, 0.03, -0.03))
-	_boxm(jaw, Vector3(0.13, 0.045, 0.1), Vector3(0, -0.02, -0.05), skin)
+	_ell(jaw, Vector3(0.14, 0.06, 0.12), Vector3(0, -0.02, -0.05), skin)
 	_boxm(jaw, Vector3(0.1, 0.015, 0.02), Vector3(0, 0.005, -0.095), teeth)
 	_boxm(head, Vector3(0.1, 0.015, 0.02), Vector3(0, 0.035, -0.105), teeth)
 
@@ -433,7 +455,9 @@ func _build_body() -> void:
 		var upper := _cap(sh, 0.052, 0.34, Vector3(0, -0.16, 0), skin)
 		var elbow := _joint(sh, Vector3(0, -0.31, 0))
 		var fore := _cap(elbow, 0.046, 0.32, Vector3(0, -0.15, 0), skin)
-		var hand := _boxm(elbow, Vector3(0.07, 0.11, 0.04), Vector3(0, -0.34, 0), skin)
+		var hand := _ell(elbow, Vector3(0.075, 0.12, 0.045), Vector3(0, -0.34, 0), skin)
+		for fi in 3:
+			_cap(hand, 0.09, 0.5, Vector3(-0.25 + fi * 0.25, -0.55, 0.0), skin, Vector3(1, 1, 1))
 		_cap(sh, 0.06, 0.2, Vector3(0, -0.08, 0), shirt)                              # manga
 		if side < 0:
 			shoulder_l = sh
@@ -1039,23 +1063,25 @@ static func add_face(parent: Node3D, who: String, pos: Vector3, size: Vector2, z
 	var path: String = FACES_DIR + who + ".webp"
 	if not ResourceLoader.exists(path):
 		return null
+	# media esfera (algo aplastada) cuyo frente pasa por "pos": la foto se proyecta
+	# de frente y se curva con el cráneo
+	var r := maxf(size.x, size.y) * 0.62
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 24
+	sm.rings = 12
 	var fq := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = size
-	fq.mesh = qm
-	var fm := StandardMaterial3D.new()
-	fm.albedo_texture = load(path)
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	fm.alpha_scissor_threshold = 0.45
-	fm.cull_mode = BaseMaterial3D.CULL_BACK
-	fm.roughness = 0.85
-	if zombi:
-		fm.albedo_color = Color(0.72, 0.86, 0.62)
-		fm.rim_enabled = true
-		fm.rim = 0.4
+	fq.mesh = sm
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://shaders/face_wrap.gdshader")
+	fm.set_shader_parameter("face_tex", load(path))
+	fm.set_shader_parameter("size", size)
+	fm.set_shader_parameter("zombi", 1.0 if zombi else 0.0)
 	fq.material_override = fm
-	fq.position = pos
-	fq.rotation.y = PI
+	# aplastada en Z para que no sobresalga; el frente (z = -r * 0.62) queda en pos
+	fq.scale = Vector3(1.0, 1.0, 0.62)
+	fq.position = pos + Vector3(0, 0, r * 0.62)
 	fq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(fq)
 	return fq

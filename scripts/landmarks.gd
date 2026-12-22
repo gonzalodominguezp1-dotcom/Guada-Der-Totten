@@ -172,6 +172,31 @@ static func _bazar(root: Node3D, town) -> void:
 	root.add_child(l)
 
 
+# ---------------------------------------------------------------- grafitis
+
+static var _graffiti_mats := {}
+
+## Pieza de grafiti (textura de assets/graffiti, hecha con tools/make_graffiti.py)
+## pegada a la pared, mirando hacia +Z del padre.
+static func _graffiti(parent: Node3D, gname: String, pos: Vector3, size: Vector2) -> MeshInstance3D:
+	if not _graffiti_mats.has(gname):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load("res://assets/graffiti/%s.webp" % gname)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		m.roughness = 0.55
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_graffiti_mats[gname] = m
+	var q := QuadMesh.new()
+	q.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = _graffiti_mats[gname]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
 # ---------------------------------------------------------------- Sala Groove (nº 6)
 
 static func _groove(root: Node3D, town) -> void:
@@ -189,8 +214,8 @@ static func _groove(root: Node3D, town) -> void:
 	_box(root, Vector3(x0 - 0.04, 0.45, -d * 0.5), Vector3(0.1, 0.9, d), maroon)
 	# puerta negra con pintadas
 	var door := _box(root, Vector3(cx + 0.6, 1.15, 0.06), Vector3(1.5, 2.3, 0.08), black)
-	_label(door, "ROW", Vector3(0.1, -0.8, 0.05), 64, Color(0.9, 0.9, 0.9), 0.005, 4, Color(0.2, 0.2, 0.2))
-	_label(door, "sk8", Vector3(-0.3, 0.3, 0.05), 40, Color(0.3, 0.6, 0.9), 0.005)
+	_graffiti(door, "row", Vector3(0.1, -0.75, 0.05), Vector2(1.1, 0.55))
+	_graffiti(door, "sk8", Vector3(-0.2, 0.35, 0.05), Vector2(0.9, 0.45))
 	# toldo negro triangular con el nombre
 	var awn := Node3D.new()
 	awn.position = Vector3(cx + 0.6, 2.55, 0.0)
@@ -208,10 +233,9 @@ static func _groove(root: Node3D, town) -> void:
 	dish.name = "Parabolica"
 	_cyl(root, Vector3(x0 + w - 0.8, 5.3, 0.15), 0.025, 0.025, 0.4, iron, Vector3(PI * 0.5, 0, 0))
 	# pintadas en la fachada
-	var tags := [["GROOVE", Vector2(x0 + 1.3, 2.0), Color(0.2, 0.5, 0.9)], ["SKONE", Vector2(cx + 2.4, 1.4), Color(0.2, 0.75, 0.3)],
-		["PRC", Vector2(x0 + 3.4, 1.2), Color(0.85, 0.85, 0.85)]]
-	for t in tags:
-		_label(root, t[0], Vector3(t[1].x, t[1].y, 0.03), 72, t[2], 0.006, 10, Color(0.05, 0.05, 0.05))
+	_graffiti(root, "groove", Vector3(x0 + 1.5, 1.95, 0.03), Vector2(2.6, 1.3))
+	_graffiti(root, "skone", Vector3(cx + 2.5, 1.35, 0.03), Vector2(2.4, 1.2))
+	_graffiti(root, "prc", Vector3(x0 + 3.5, 1.15, 0.03), Vector2(1.5, 0.75))
 	# arco metálico con muro de grafiti al lado (x de 3.1 a 6.5)
 	var ax0 := x0 + w + 0.05
 	var aw := 6.5 - ax0
@@ -238,8 +262,8 @@ static func _groove(root: Node3D, town) -> void:
 		for x in [ax0 + 0.08, ax0 + aw - 0.08]:
 			_cyl(root, Vector3(x, 1.15, z), 0.04, 0.04, 2.3, arch_mat)
 	var wall := _box(root, Vector3(acx, 1.1, 0.3), Vector3(aw, 2.2, 0.25), _m(Color(0.75, 0.73, 0.68), 0.9), true)
-	_label(wall, "SBOR", Vector3(0, 0.1, 0.13), 150, Color(0.25, 0.75, 0.35), 0.006, 18, Color(0.05, 0.08, 0.05))
-	_label(wall, "esoof", Vector3(0.3, -0.55, 0.13), 90, Color(0.55, 0.8, 0.95), 0.006, 10, Color(0.1, 0.1, 0.1))
+	_graffiti(wall, "sbor", Vector3(0, 0.15, 0.13), Vector2(minf(aw - 0.2, 3.4), 1.7))
+	_graffiti(wall, "esoof", Vector3(0.3, -0.6, 0.131), Vector2(1.8, 0.9))
 	_box(root, Vector3(acx, 1.1, -4.0), Vector3(aw, 2.2, 0.25), _m(Color(0.7, 0.68, 0.64), 0.9), true)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.7, 0.4)

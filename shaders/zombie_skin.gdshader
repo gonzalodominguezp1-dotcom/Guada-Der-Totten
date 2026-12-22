@@ -1,5 +1,6 @@
 // Piel de zombie: pálida verdosa, venas, moratones y sangre
 shader_type spatial;
+#include "res://shaders/bump.gdshaderinc"
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color = vec3(0.50, 0.52, 0.42);
@@ -34,4 +35,5 @@ void fragment() {
 	SPECULAR = 0.35 + 0.3 * wet;
 	RIM = 0.25;
 	RIM_TINT = 0.6;
+	NORMAL = bump_normal(NORMAL, VERTEX, n2 * 0.0012 - wound * 0.003 + veins * 0.0008, 1.0);
 }

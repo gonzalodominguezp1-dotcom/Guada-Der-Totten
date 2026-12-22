@@ -1,5 +1,6 @@
 // Asfalto viejo con grietas y charcos.
 shader_type spatial;
+#include "res://shaders/bump.gdshaderinc"
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 
@@ -20,4 +21,5 @@ void fragment() {
 	ALBEDO = col * (1.0 - 0.15 * wet);
 	ROUGHNESS = mix(0.85, 0.12, wet);
 	SPECULAR = 0.5;
+	NORMAL = bump_normal(NORMAL, VERTEX, f * 0.003 - crack * 0.004, 1.0);
 }

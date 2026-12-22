@@ -1,5 +1,6 @@
 // Ropa de zombie: sucia, rasgada (agujeros) y manchada de sangre
 shader_type spatial;
+#include "res://shaders/bump.gdshaderinc"
 render_mode cull_disabled;
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -29,4 +30,6 @@ void fragment() {
 	col = mix(col, vec3(0.2, 0.015, 0.015), b * 0.9);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95, 0.4, b);
+	float folds = texture(noise_tex, vec2(opos.x * 3.0 + seed, opos.y * 9.0)).r;
+	NORMAL = bump_normal(NORMAL, VERTEX, folds * 0.006 + dirt * 0.002 + weave * 0.0006, 1.0);
 }

@@ -1,5 +1,6 @@
 // Acera de adoquín prefabricado rojizo (como la Avenida Alejandro Rubio)
 shader_type spatial;
+#include "res://shaders/bump.gdshaderinc"
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 color_a : source_color = vec3(0.50, 0.30, 0.26);
@@ -34,4 +35,5 @@ void fragment() {
 	float wet = smoothstep(0.6, 0.7, n);
 	ALBEDO = col * (1.0 - 0.3 * wet);
 	ROUGHNESS = mix(mix(0.95, 0.8, stone), 0.15, wet);
+	NORMAL = bump_normal(NORMAL, VERTEX, stone * 0.006 + n2 * 0.002, 1.0);
 }

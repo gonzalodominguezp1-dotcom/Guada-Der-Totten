@@ -77,6 +77,11 @@ func _ready() -> void:
 	chirigota.name = "Chirigota"
 	add_child(chirigota)
 	chirigota.setup(self)
+	var amb := Node3D.new()
+	amb.set_script(load("res://scripts/ambience.gd"))
+	amb.name = "Ambiente"
+	add_child(amb)
+	amb.setup(town)
 	rounds.start()
 	Sfx.loop_2d("wind_loop", -18.0)
 
@@ -168,7 +173,7 @@ func set_tanatorio_mood(on: bool) -> void:
 	if mood_tween:
 		mood_tween.kill()
 	mood_tween = create_tween().set_parallel(true)
-	var target := {"fog_density": 0.045, "fog_light_color": Color(0.085, 0.095, 0.12),
+	var target := {"fog_density": 0.045, "fog_light_color": Color(0.06, 0.11, 0.08),
 		"ambient_light_energy": base_mood["ambient_light_energy"] * 0.45, "adjustment_saturation": 0.5,
 		"adjustment_brightness": 0.85} if on else base_mood
 	for k in target:
@@ -335,8 +340,8 @@ func _setup_environment() -> void:
 	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.03, 0.045, 0.08)
-	sky_mat.sky_horizon_color = Color(0.11, 0.13, 0.17)
+	sky_mat.sky_top_color = Color(0.015, 0.025, 0.055)
+	sky_mat.sky_horizon_color = Color(0.07, 0.10, 0.15)
 	sky_mat.ground_bottom_color = Color(0.02, 0.02, 0.02)
 	sky_mat.ground_horizon_color = Color(0.09, 0.1, 0.12)
 	sky_mat.sun_angle_max = 2.0
@@ -350,7 +355,7 @@ func _setup_environment() -> void:
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.04
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.11, 0.13, 0.17)
+	env.fog_light_color = Color(0.07, 0.10, 0.15)
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.78
 	env.adjustment_contrast = 1.08
@@ -358,8 +363,8 @@ func _setup_environment() -> void:
 	if compat:
 		# OpenGL: sin iluminación global ni niebla volumétrica → más luz ambiente
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.40, 0.45, 0.58)
-		env.ambient_light_energy = 0.75
+		env.ambient_light_color = Color(0.30, 0.38, 0.58)
+		env.ambient_light_energy = 0.55
 		env.tonemap_exposure = 1.45
 		env.fog_density = 0.016
 		env.adjustment_brightness = 1.05
@@ -393,7 +398,7 @@ func _setup_environment() -> void:
 
 	var moon := DirectionalLight3D.new()
 	moon.name = "Luna"
-	moon.light_color = Color(0.62, 0.70, 0.95)
+	moon.light_color = Color(0.52, 0.64, 1.0)
 	moon.light_energy = 0.7
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 80.0

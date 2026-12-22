@@ -1,5 +1,6 @@
 // Adoquines con juntas, variación por piedra y charcos que reflejan las farolas.
 shader_type spatial;
+#include "res://shaders/bump.gdshaderinc"
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 stone_color : source_color = vec3(0.36, 0.34, 0.31);
@@ -36,4 +37,5 @@ void fragment() {
 	ALBEDO = col * (1.0 - 0.35 * wet);
 	ROUGHNESS = mix(mix(0.95, 0.72, stone), 0.1, wet);
 	SPECULAR = 0.5;
+	NORMAL = bump_normal(NORMAL, VERTEX, stone * (0.008 + 0.004 * h) + n2 * 0.002, 1.0);
 }

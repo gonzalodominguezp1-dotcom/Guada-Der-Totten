@@ -1546,8 +1546,16 @@ func _build_lamps() -> void:
 			continue
 		var light := OmniLight3D.new()
 		light.position.y = head_y - 0.1
-		light.light_color = Color(1.0, 0.68, 0.38)
-		light.light_energy = 2.2
+		# farolas de sodio naranjas y alguna vieja de vapor de mercurio (verdosa)
+		var mercury := rng.randf() < 0.22
+		light.light_color = Color(0.62, 0.95, 0.72) if mercury else Color(1.0, 0.58, 0.26)
+		light.light_energy = 2.6 if not mercury else 2.0
+		# halo de luz alrededor de la farola (se ve en la niebla)
+		var halo := MeshInstance3D.new()
+		halo.mesh = _lamp_halo_mesh(light.light_color)
+		halo.position = Vector3(0, head_y - 0.15, 0)
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lamp.add_child(halo)
 		light.omni_range = 13.0
 		light.omni_attenuation = 1.1
 		light.light_volumetric_fog_energy = 1.6
@@ -1558,6 +1566,35 @@ func _build_lamps() -> void:
 		lamp.add_child(light)
 		lamps.append({"light": light, "base": light.light_energy, "mode": mode,
 			"speed": rng.randf_range(9.0, 23.0)})
+
+
+var _halo_meshes := {}
+
+## Disco de luz con degradado (aditivo, siempre de cara) para el halo de las farolas
+func _lamp_halo_mesh(c: Color) -> QuadMesh:
+	var key := c.to_html()
+	if _halo_meshes.has(key):
+		return _halo_meshes[key]
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			var a := pow(clampf(1.0 - d, 0.0, 1.0), 2.6)
+			img.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_color = Color(0.9, 0.9, 0.9)
+	m.disable_fog = false
+	var q := QuadMesh.new()
+	q.size = Vector2(2.6, 2.6)
+	q.material = m
+	_halo_meshes[key] = q
+	return q
 
 
 func _lantern_mesh() -> ArrayMesh:

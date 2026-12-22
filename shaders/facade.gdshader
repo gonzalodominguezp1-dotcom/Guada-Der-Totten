@@ -13,6 +13,7 @@
 //   estilo 3: edificio público (ventanales con montantes)
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://shaders/bump.gdshaderinc"
 
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform float floor_h = 3.0;
@@ -201,6 +202,11 @@ void fragment() {
 		}
 	}
 
+	// Relieve: juntas hundidas, piedras abombadas, enlucido rugoso
+	float hgt = (1.0 - mortar) * 0.010 + n_fine * 0.004 + n_mid * 0.003;
+	if (kind < 0.5) hgt = n_fine * 0.004 + n_mid * 0.004 + texture(noise_tex, p * 6.0).r * 0.0015;
+	if (p.y < plinth_h && plinth_col.r < 0.0) hgt = n_fine * 0.008;
+	float wet_base = smoothstep(0.9, 0.0, p.y) * (0.5 + 0.5 * n_mid);
 	// Suciedad: abajo, chorreones desde la cornisa, manchas de humedad
 	float streak = texture(noise_tex, vec2(p.x * 0.45 + seed, 0.37)).r;
 	float drip = smoothstep(0.55, 0.85, streak) * smoothstep(h - 4.0, h - 0.2, p.y);
@@ -351,7 +357,12 @@ void fragment() {
 		}
 	}
 
+	// humedad que sube del suelo: más oscuro y brillante
+	col *= 1.0 - wet_base * 0.25;
+	rough = mix(rough, 0.35, wet_base * 0.6);
 	ALBEDO = col;
 	ROUGHNESS = rough;
+	SPECULAR = 0.4;
 	EMISSION = emit;
+	NORMAL = bump_normal(NORMAL, VERTEX, hgt, 1.0);
 }
