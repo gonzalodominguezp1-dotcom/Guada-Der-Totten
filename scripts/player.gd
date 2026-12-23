@@ -511,6 +511,8 @@ func shoot() -> void:
 			continue
 		if col and col.has_method("take_hit"):
 			var dist := from.distance_to(hit["position"])
+			if col.is_in_group("zombies"):
+				_burst(hit["position"], hit["normal"], Color(0.35, 0.02, 0.02, 0.85), 8, 1.6, 0.05)
 			var dmg: float = d["damage"]
 			if dist > d["falloff"]:
 				dmg *= clampf(1.0 - (dist - d["falloff"]) / d["falloff"], 0.25, 1.0)
@@ -753,6 +755,8 @@ func _impact(pos: Vector3, normal: Vector3) -> void:
 	get_tree().current_scene.add_child(spark)
 	spark.global_position = pos
 	get_tree().create_timer(0.06).timeout.connect(spark.queue_free)
+	_burst(pos, normal, Color(0.55, 0.5, 0.44, 0.55), 10, 0.9, 0.06)      # polvo del impacto
+	_burst(pos, normal, Color(2.2, 1.3, 0.5, 1.0), 6, 4.0, 0.015, true)   # chispas
 	if absf(normal.dot(Vector3.UP)) > 0.999:
 		normal = (normal + Vector3(0.001, 0, 0)).normalized()
 	var decal := Decal.new()
@@ -766,6 +770,44 @@ func _impact(pos: Vector3, normal: Vector3) -> void:
 		var old = decals.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
+
+
+## Ráfaga de partículas de un solo uso (polvo, chispas, sangre)
+static var _burst_mats := {}
+
+func _burst(pos: Vector3, normal: Vector3, col: Color, n: int, speed: float, size: float, glow := false) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = n
+	p.lifetime = 0.5 if glow else 0.9
+	p.direction = normal
+	p.spread = 35.0 if glow else 55.0
+	p.initial_velocity_min = speed * 0.5
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -9.8 if glow else -1.0, 0)
+	p.damping_min = 0.0 if glow else 1.5
+	p.damping_max = 0.0 if glow else 2.5
+	p.scale_amount_min = size
+	p.scale_amount_max = size * (1.0 if glow else 2.2)
+	var key := str(col) + str(glow)
+	if not _burst_mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		if glow:
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = col
+		var q := QuadMesh.new()
+		q.size = Vector2(1, 1)
+		q.material = m
+		_burst_mats[key] = q
+	p.mesh = _burst_mats[key]
+	get_tree().current_scene.add_child(p)
+	p.global_position = pos + normal * 0.03
+	p.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(p.queue_free)
 
 
 # ---------------------------------------------------------------- puntos

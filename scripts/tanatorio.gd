@@ -101,23 +101,24 @@ func _static_box(parent: Node3D, center: Vector3, size: Vector3, mat: Material =
 # ---------------------------------------------------------------- suelo y caminos
 
 func _ground() -> void:
-	# al este el terreno se corta y cae hacia el valle (vistas al pueblo)
-	var ex := PLAY.end.x + 2.0
+	# al OESTE el terreno se corta y cae hacia el valle: el pueblo de verdad queda al
+	# oeste-suroeste del tanatorio (latlon de town.json), así que las vistas van ahí
+	var ex := PLAY.position.x - 2.0
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(ex + 150.0, 300)
+	pm.size = Vector2(150.0 - ex, 300)
 	pm.subdivide_width = 12
 	pm.subdivide_depth = 12
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
 	mi.material_override = soil
-	mi.position.x = (ex - 150.0) * 0.5
+	mi.position.x = (ex + 150.0) * 0.5
 	nav.add_child(mi)
-	_static_box(nav, Vector3((ex - 150.0) * 0.5, -0.5, 0), Vector3(ex + 150.0, 1.0, 300))
+	_static_box(nav, Vector3((ex + 150.0) * 0.5, -0.5, 0), Vector3(150.0 - ex, 1.0, 300))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var drop := [Vector3(ex, 0, -150), Vector3(ex + 170, -60, -150), Vector3(ex + 170, -60, 150), Vector3(ex, 0, 150)]
+	var drop := [Vector3(ex, 0, -150), Vector3(ex - 170, -60, -150), Vector3(ex - 170, -60, 150), Vector3(ex, 0, 150)]
 	for k in [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]:   # por las dos caras
-		st.set_normal(Vector3(0.33, 0.94, 0).normalized())
+		st.set_normal(Vector3(-0.33, 0.94, 0).normalized())
 		st.set_uv(Vector2(drop[k].x, drop[k].z) * 0.1)
 		st.add_vertex(drop[k])
 	var slope := MeshInstance3D.new()
@@ -391,29 +392,30 @@ func _bounds() -> void:
 	_static_box(nav, Vector3(r.get_center().x, 3, r.end.y + 0.5), Vector3(r.size.x + 2, 6, 1))
 	_static_box(nav, Vector3(r.get_center().x, 3, r.position.y - 0.5), Vector3(r.size.x + 2, 6, 1))
 	# tapias bajas de piedra a los lados
-	# al este, pretil bajo con barandilla: mirador sobre el valle y el pueblo
-	_stone_wall(Vector2(r.end.x, -9.0), Vector2(r.end.x, r.end.y), 0.6)
+	# al oeste, pretil bajo con barandilla: mirador sobre el valle y el pueblo
+	var vx := r.position.x
+	_stone_wall(Vector2(vx, -4.5), Vector2(vx, r.end.y), 0.6)
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color(0.1, 0.1, 0.11)
 	iron.metallic = 0.6
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.05, 0.05, r.end.y + 9.0)
+	bm.size = Vector3(0.05, 0.05, r.end.y + 4.5)
 	var hand := MeshInstance3D.new()
 	hand.mesh = bm
 	hand.material_override = iron
-	hand.position = Vector3(r.end.x, 1.1, (r.end.y - 9.0) * 0.5)
+	hand.position = Vector3(vx, 1.1, (r.end.y - 4.5) * 0.5)
 	nav.add_child(hand)
-	var zz := -9.0
+	var zz := -4.5
 	while zz <= r.end.y:
 		var post := MeshInstance3D.new()
 		var pb := BoxMesh.new()
 		pb.size = Vector3(0.05, 0.5, 0.05)
 		post.mesh = pb
 		post.material_override = iron
-		post.position = Vector3(r.end.x, 0.85, zz)
+		post.position = Vector3(vx, 0.85, zz)
 		nav.add_child(post)
 		zz += 2.0
-	_stone_wall(Vector2(r.position.x, -4.5), Vector2(r.position.x, r.end.y), 1.6)
+	_stone_wall(Vector2(r.end.x, -9.0), Vector2(r.end.x, r.end.y), 1.6)
 	# el camino sigue al sur: coches abandonados
 	var rb := StaticBody3D.new()
 	rb.position = Vector3(-21.0, 0, r.end.y - 1.0)
@@ -485,8 +487,8 @@ func _greenery() -> void:
 		var p := Vector3(sin(a) * r, 0, 25.0 + cos(a) * r)
 		if p.z < -12.0 and absf(p.x) < 35.0:
 			continue   # nada sobre el cementerio
-		if p.x > 15.0 and p.z > -20.0:
-			continue   # a la derecha (este) se abren las vistas al pueblo
+		if p.x < -15.0 and p.z > -20.0:
+			continue   # al oeste se abren las vistas al pueblo
 		if rng.randf() < 0.5:
 			_cypress(p, rng.randf_range(9.0, 15.0))
 		else:
@@ -527,9 +529,9 @@ func _lamps() -> void:
 		i += 1
 
 
-## Vistas: las luces del pueblo abajo, a la derecha según se sale del portal.
-## Son las casas de verdad (distancia y altura del MDT), giradas para que el
-## pueblo quede hacia el este de este nivel. No les afecta la niebla.
+## Vistas: las luces del pueblo abajo, por encima del pretil del lado oeste.
+## Son las casas de verdad (distancia y altura del MDT); el pueblo queda al
+## oeste-suroeste del tanatorio, como en la realidad. No les afecta la niebla.
 func _town_lights() -> void:
 	var src: Array = data.get("town_lights", [])
 	if src.is_empty():
@@ -541,7 +543,7 @@ func _town_lights() -> void:
 		dym += float(l[1])
 	cen /= src.size()
 	dym /= src.size()
-	var rot := Vector2(1.0, -0.25).angle() - cen.angle()   # el centro del pueblo, al este y un poco al norte
+	var rot := Vector2(-1.0, 0.25).angle() - cen.angle()   # el pueblo, al oeste y un poco al sur (como en la realidad)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

@@ -31,7 +31,8 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   se enciende pagando y abre la zona "tanatorio").
 - Tanatorio: nivel aparte (`scripts/tanatorio.gd`, datos en la clave "tanatorio" de town.json)
   a ~2,5 km al este del pueblo, con su propia navmesh. main.gd cambia niebla/luz y oculta el
-  pueblo al entrar. Al este, mirador con pretil bajo y el terreno cae al valle: luces del pueblo
+  pueblo al entrar. Al OESTE (corregido: el pueblo real queda al oeste-suroeste), mirador con pretil bajo y el
+  terreno cae al valle; la tapia alta pasa al este: luces del pueblo
   (MultiMesh billboard sin niebla, `_town_lights`). El cementerio NO se modela ni se puede visitar (petición del usuario).
 - Resto del pueblo de fondo (`scripts/backdrop.gd`, clave "backdrop"): casas y calles sencillas
   fuera del recorte, fusionadas por bloques de 100 m, sin colisión, visibility_range 300 m.
@@ -143,3 +144,7 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   jara y retama en MultiMesh por trozos de 200 m; jardines junto a casas, dehesa en el campo, manchas peladas
   (descampados) por ruido y explanada del poli sin árboles; troncos con colisión solo en zonas jugables.
 - Luces de acento por zona en `ambience._accents()` (fría en instituto/colegio, cálida en iglesia/L'Antica, verde poli).
+- Nada de muros inventados: los huecos entre fachadas en los bordes de zona y las antiguas barreras "SOLO BUS"
+  (con el bus apagado) son barricadas de escombros (`_rubble`), no tapias. Pendiente: muros de jardín de
+  Segundo Guada (`_garden_wall`) son inventados; con el Catastro de parcelas (CP) se pondrían en su sitio real.
+- Efectos de impacto (`player._burst`): polvo y chispas en paredes, sangre en zombies. Humo en los bidones.

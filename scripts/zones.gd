@@ -70,7 +70,7 @@ static func build(town) -> void:
 			if not town.in_detail(p, -1.0):
 				continue
 			var w: float = pl["width"] + SIDEWALK * 2.0
-			if _near_route(town, p, 7.0):
+			if town.USE_BUS and _near_route(town, p, 7.0):
 				# por aquí sale el autobús: barrera en vez de escombros
 				Bus.make_gate(town, p + dir * 1.0, dir, w + 0.6)
 			else:
@@ -122,13 +122,15 @@ static func _line(town, holder: Node3D, rng: RandomNumberGenerator, start: Vecto
 				elif town.island_at((a + b) * 0.5) == "segundo":
 					_garden_wall(town, holder, a, b)
 				else:
-					_tapia(town, holder, rng, a, b)
+					# antes: tapia de ladrillo inventada. Ahora una barricada de escombros
+					# (límite de zona, como en los zombies clásicos) sin fingir un muro que no existe
+					_rubble(town, holder, rng, (a + b) * 0.5, (b - a).normalized(), a.distance_to(b) + 0.4)
 		elif k != "open":
 			var ta: float = kinds[i][0] - STEP * 0.5
 			var tb: float = kinds[j][0] + STEP * 0.5
 			var a := start + dir * ta
 			var b := start + dir * tb
-			if _near_route(town, (a + b) * 0.5, 5.0):
+			if town.USE_BUS and _near_route(town, (a + b) * 0.5, 5.0):
 				Bus.make_gate(town, (a + b) * 0.5, Vector2(-dir.y, dir.x), tb - ta + 0.8)
 			else:
 				_rubble(town, holder, rng, (a + b) * 0.5, dir, tb - ta + 0.8)

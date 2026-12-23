@@ -118,6 +118,38 @@ func _barrel(p: Vector3, rng: RandomNumberGenerator) -> void:
 	em_mesh.material = em_mat
 	em.mesh = em_mesh
 	n.add_child(em)
+	# columna de humo negro que sube y se deshace
+	var sm := CPUParticles3D.new()
+	sm.amount = 14
+	sm.lifetime = 6.0
+	sm.preprocess = 6.0
+	sm.position.y = 1.6
+	sm.direction = Vector3.UP
+	sm.spread = 12.0
+	sm.initial_velocity_min = 0.7
+	sm.initial_velocity_max = 1.2
+	sm.gravity = Vector3(0.25, 0.15, 0.1)
+	sm.scale_amount_min = 0.8
+	sm.scale_amount_max = 2.4
+	var sg := Gradient.new()
+	sg.set_color(0, Color(1, 1, 1, 1))
+	sg.set_color(1, Color(1, 1, 1, 0))
+	var st := GradientTexture2D.new()
+	st.gradient = sg
+	st.fill = GradientTexture2D.FILL_RADIAL
+	st.fill_from = Vector2(0.5, 0.5)
+	st.fill_to = Vector2(0.5, 0.0)
+	var smm := StandardMaterial3D.new()
+	smm.albedo_texture = st
+	smm.albedo_color = Color(0.08, 0.075, 0.07, 0.35)
+	smm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	smm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var sq := QuadMesh.new()
+	sq.size = Vector2(1, 1)
+	sq.material = smm
+	sm.mesh = sq
+	n.add_child(sm)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.5, 0.18)
 	l.light_energy = 2.4

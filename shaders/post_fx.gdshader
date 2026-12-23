@@ -6,10 +6,10 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float vignette = 0.55;
 uniform float grain = 0.045;
 uniform float aberration = 0.0016;
-uniform vec3 shadow_tint = vec3(0.86, 0.97, 1.08);
+uniform vec3 shadow_tint = vec3(0.84, 0.95, 1.0);
 uniform vec3 high_tint = vec3(1.08, 1.0, 0.88);
 uniform float contrast = 1.12;
-uniform float saturation = 0.82;
+uniform float saturation = 0.74;
 uniform float sharpen = 0.35;
 uniform float halation = 0.12;
 
