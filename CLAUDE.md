@@ -35,6 +35,9 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   (MultiMesh billboard sin niebla, `_town_lights`). El cementerio NO se modela ni se puede visitar (petición del usuario).
 - Resto del pueblo de fondo (`scripts/backdrop.gd`, clave "backdrop"): casas y calles sencillas
   fuera del recorte, fusionadas por bloques de 100 m, sin colisión, visibility_range 300 m.
+- AUTOBÚS APARCADO (`USE_BUS := false` en town_generator; petición del usuario: viajes muy largos). A Segundo
+  Guada se va por un portal: `PortalPoli` (calle Nogal junto al polideportivo, 1000 puntos, abre "segundo") <->
+  `PortalSegundoGuada` (donde estaba la parada), en `_segundo_portals()`. El código del bus sigue ahí:
 - Autobús 726 (`scripts/bus.gd`): viene al momento si esperas en una parada (`_summon_check`) y sale
   enseguida si todos están dentro. Circular con 3 paradas (BUS_STOPS del conversor: Bar Chiqui,
   Instituto, Segundo Guada). Ruta = BUS_ROUTE a mano (Chiqui→instituto) + camino más corto por
@@ -134,3 +137,9 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
 - Edificios reales: huellas del Catastro (INSPIRE Buildings de Guadalix, municipio 28067, `data/catastro_BU_28067.zip`,
   fuente: Dirección General del Catastro) con plantas de las "buildingpart". Los edificios de OSM se quedan (tienen
   nombres) y se quitan las huellas del Catastro que caen encima. Con `--catastro` NO se inventan casas (`fill_houses`).
+- Tejados de teja a cuatro aguas también en plantas del Catastro casi rectangulares (`_obb_dir`, llenado > 0,78,
+  < 16 m); azotea con pretil solo en bloques altos o plantas irregulares. Ventanas con relieve (marco, hueco, vierteaguas).
+- Vegetación de la sierra (`scripts/vegetation.gd`, `shaders/foliage.gdshader`): encinas, fresnos, pinos piñoneros,
+  jara y retama en MultiMesh por trozos de 200 m; jardines junto a casas, dehesa en el campo, manchas peladas
+  (descampados) por ruido y explanada del poli sin árboles; troncos con colisión solo en zonas jugables.
+- Luces de acento por zona en `ambience._accents()` (fría en instituto/colegio, cálida en iglesia/L'Antica, verde poli).

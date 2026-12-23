@@ -364,7 +364,7 @@ func _setup_environment() -> void:
 		# OpenGL: sin iluminación global ni niebla volumétrica → más luz ambiente
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.30, 0.38, 0.58)
-		env.ambient_light_energy = 0.55
+		env.ambient_light_energy = 0.68
 		env.tonemap_exposure = 1.45
 		env.fog_density = 0.016
 		env.adjustment_brightness = 1.05

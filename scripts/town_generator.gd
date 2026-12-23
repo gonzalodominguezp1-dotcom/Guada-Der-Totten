@@ -65,6 +65,9 @@ var tanatorio_data := {}
 var backdrop_data := {}
 var bus_route := PackedVector2Array()
 var bus = null
+const USE_BUS := false
+var portal_poli = null
+var portal_segundo_bus = null
 var bus_stops: Array = []
 var bus_gates_data: Array = []
 var bus_gates: Array = []        # barreras construidas {arm, pos}
@@ -133,10 +136,16 @@ func build(json_path: String) -> void:
 	_build_props()
 	_build_poles_and_wires()
 	_build_trees()
+	if not is_test_town:
+		load("res://scripts/vegetation.gd").build(self)   # encinas, fresnos, pinos y matorral
 	_build_boundary()
 	Zones.build(self)
-	if bus_route.size() > 1 and not playable.is_empty():
+	# el autobús 726 está aparcado de momento (viajes muy largos): a Segundo Guada se va
+	# por un portal desde el polideportivo
+	if USE_BUS and bus_route.size() > 1 and not playable.is_empty():
 		bus = Bus.create(self)
+	elif not playable.is_empty():
+		_segundo_portals()
 	if playable.is_empty():
 		_compute_spawns()
 	else:
@@ -152,6 +161,77 @@ func build(json_path: String) -> void:
 	_choose_player_start()
 	_build_lamps()
 	_bake_navigation()
+
+
+## Portal del polideportivo (se enciende pagando) <-> Segundo Guada, donde estaba la
+## parada del bus. Encenderlo abre la zona "segundo".
+func _segundo_portals() -> void:
+	var poli: Dictionary = {}
+	for pf in prefabs:
+		if pf["prefab"] == "polideportivo":
+			poli = pf
+	if poli.is_empty() or bus_route.size() < 2:
+		return
+	var Portal: GDScript = load("res://scripts/portal.gd")
+	# lado del poli: en la calle jugable más cercana a su fachada
+	var pc: Vector2 = poli["pos"]
+	var best := Vector2.INF
+	var best_dir := Vector2.RIGHT
+	for s in playable:
+		if s["zone"] != "poli":
+			continue
+		var pts: PackedVector2Array = s["points"]
+		for i in pts.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(pc, pts[i], pts[i + 1])
+			if q.distance_to(pc) < best.distance_to(pc):
+				best = q
+				best_dir = (pts[i + 1] - pts[i]).normalized()
+	if best == Vector2.INF:
+		return
+	var a: Node3D = Portal.new()
+	a.master = true
+	a.cost = 1000
+	a.zone_name = "segundo"
+	a.label_text = "SEGUNDO GUADA"
+	a.town = self
+	a.name = "PortalPoli"
+	add_child(a)
+	var side := Vector2(-best_dir.y, best_dir.x)
+	if side.dot(pc - best) < 0.0:
+		side = -side
+	var pa := best + side * 2.5          # pegado a la acera del lado del poli
+	a.position = Vector3(pa.x, gy(pa), pa.y)
+	a.rotation.y = atan2(-side.x, -side.y)   # +Z (salida) mira a la calle
+	# lado de Segundo Guada: donde estaba la parada (a lo largo de la ruta del bus)
+	var target_s: float = 0.0
+	for st in bus_stops:
+		if st["zone"] == "segundo":
+			target_s = st["s"]
+	var acc := 0.0
+	var sp := bus_route[bus_route.size() - 1]
+	var sdir := Vector2.RIGHT
+	for i in bus_route.size() - 1:
+		var seg := bus_route[i + 1] - bus_route[i]
+		if acc + seg.length() >= target_s:
+			sp = bus_route[i] + seg.normalized() * (target_s - acc)
+			sdir = seg.normalized()
+			break
+		acc += seg.length()
+	var sside := Vector2(-sdir.y, sdir.x)
+	if not _spot_free(sp + sside * 4.0, 1.5):
+		sside = -sside
+	var pb := sp + sside * 4.0
+	var b: Node3D = Portal.new()
+	b.label_text = "POLIDEPORTIVO"
+	b.town = self
+	b.name = "PortalSegundoGuada"
+	add_child(b)
+	b.position = Vector3(pb.x, gy(pb) + 0.02, pb.y)
+	b.rotation.y = atan2(-sside.x, -sside.y)
+	a.other = b
+	b.other = a
+	portal_poli = a
+	portal_segundo_bus = b
 
 
 # ---------------------------------------------------------------- materiales
@@ -784,7 +864,10 @@ func _build_buildings() -> void:
 		col.a = float(kind * 64 + style * 16 + (idx * 7) % 16) / 255.0
 		var windows := kind != Kind.PLAIN_STONE
 		var named_roof := lname.contains("juventud") or lname.contains("hogar del mayor")
-		var quad := (pts.size() == 4 and h < 14.0) or named_roof
+		# tejado de teja inclinado si la planta se parece a un rectángulo (casi todo el pueblo);
+		# azotea con pretil solo en bloques altos o plantas muy irregulares
+		var ob: Array = _obb_dir(pts)
+		var quad: bool = (pts.size() == 4 and h < 14.0) or named_roof or (float(ob[1]) > 0.78 and h < 16.0)
 		var wall_top := h if quad else h + 0.7  # pretil en azoteas
 
 		# en cuesta: el edificio se apoya en lo más alto y por abajo asoma el zócalo
@@ -830,7 +913,7 @@ func _build_buildings() -> void:
 		body.add_child(cs)
 
 		if quad:
-			_hip_roof(body, pts, h, b["type"] == "tower", dark_roof_mat if lname.contains("juventud") else null)
+			_hip_roof(body, pts, h, b["type"] == "tower", dark_roof_mat if lname.contains("juventud") else null, ob[0])
 			if named_roof:
 				_public_sign(body, b)
 		else:
@@ -847,9 +930,36 @@ func _build_buildings() -> void:
 				_mesh_node(body, roof.commit(), flat_roof_mat)
 
 
-func _hip_roof(parent: Node3D, pts: PackedVector2Array, h: float, steep: bool, mat: Material = null) -> void:
+## Dirección del rectángulo orientado de menor área que envuelve la planta y cuánto
+## lo llena (1 = la planta es un rectángulo).
+func _obb_dir(pts: PackedVector2Array) -> Array:
+	var best_u := Vector2.RIGHT
+	var best_a := INF
+	for i in pts.size():
+		var e := pts[(i + 1) % pts.size()] - pts[i]
+		if e.length() < 0.5:
+			continue
+		var u := e.normalized()
+		var v := Vector2(-u.y, u.x)
+		var umin := INF
+		var umax := -INF
+		var vmin := INF
+		var vmax := -INF
+		for p in pts:
+			umin = minf(umin, p.dot(u))
+			umax = maxf(umax, p.dot(u))
+			vmin = minf(vmin, p.dot(v))
+			vmax = maxf(vmax, p.dot(v))
+		var ar := (umax - umin) * (vmax - vmin)
+		if ar < best_a:
+			best_a = ar
+			best_u = u
+	return [best_u, absf(_area(pts)) / maxf(best_a, 0.01)]
+
+
+func _hip_roof(parent: Node3D, pts: PackedVector2Array, h: float, steep: bool, mat: Material = null, dir := Vector2.ZERO) -> void:
 	# Ajusta un rectángulo orientado al edificio y le pone un tejado a cuatro aguas
-	var u := (pts[1] - pts[0]).normalized()
+	var u := (pts[1] - pts[0]).normalized() if dir == Vector2.ZERO else dir
 	var v := Vector2(-u.y, u.x)
 	var umin := INF
 	var umax := -INF

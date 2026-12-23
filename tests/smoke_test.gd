@@ -356,54 +356,32 @@ func _process(_delta: float) -> bool:
 		var before_q: int = main.rounds.to_spawn
 		main.rounds._respawn_lost()
 		check(lostz.dead and main.rounds.to_spawn == before_q + 1, "un zombie muy lejos reaparece (vuelve a la cola)")
-		# autobús 726: una vuelta entera al pueblo (acelerado para la prueba)
-		check(t.bus != null, "hay autobús 726")
+		# a Segundo Guada se va por el portal del polideportivo (el bus está aparcado)
+		check(t.portal_poli != null and t.portal_segundo_bus != null, "portal polideportivo <-> Segundo Guada")
 		main.rounds.set_process(false)
-		t.bus.speed_mult = 20.0
+		if t.portal_poli:
+			t.portal_poli.activate()
 	if frame == 2710 + 2700:
-		var zones := ["instituto", "segundo", "avenida"]
-		var missing := []
-		for z in zones:
-			if not t.bus.visited.has(z):
-				missing.append(z)
-		check(missing.is_empty(), "el autobús para en las 3 paradas (faltan: %s)" % str(missing))
-		for z in ["segundo"]:
-			check(t.zone_open(z), "llegar en bus abre la zona '%s'" % z)
-		# navegación en las zonas nuevas: de la marquesina a algún punto de aparición
+		check(t.zone_open("segundo"), "encender el portal del poli abre Segundo Guada")
+		if t.portal_poli:
+			t.portal_poli.cd = 0.0
+			t.portal_poli.teleport(p)
+			var dseg: float = p.global_position.distance_to(t.portal_segundo_bus.global_position)
+			check(dseg < 6.0, "el portal lleva a Segundo Guada (%.1f m)" % dseg)
 		var map: RID = t.nav_region.get_navigation_map()
-		for z in ["segundo"]:
-			var shelter: Node3D = t.nav_region.get_node_or_null("Parada_" + z)
-			var ok_nav := false
-			if shelter:
-				var from: Vector3 = shelter.global_transform * Vector3(-1.5, 0, 0)
-				for i in t.spawn_points.size():
-					if t.spawn_zones[i] != z:
-						continue
-					var goal: Vector3 = t.spawn_points[i]
-					var pth := NavigationServer3D.map_get_path(map, from, goal, true)
-					if pth.size() > 1 and pth[pth.size() - 1].distance_to(goal) < 1.0 and goal.distance_to(from) > 8.0:
-						ok_nav = true
-						break
-			check(ok_nav, "los zombies pueden andar por la zona '%s'" % z)
-		# viaje de verdad: el jugador de pie dentro, a velocidad normal
-		t.bus.speed_mult = 1.0
-		t.bus.state = t.bus.State.WAITING
-		t.bus.wait_t = 3.0
-	if frame == 2710 + 2720:
-		p.global_position = t.bus.body.to_global(Vector3(-0.3, 0.6, 2.2))
-		p.velocity = Vector3.ZERO
-		log_lines = [t.bus.body.global_position]
+		var ok_nav := false
+		var from: Vector3 = t.portal_segundo_bus.global_transform * Vector3(0, 0, 2.6) if t.portal_segundo_bus else Vector3.ZERO
+		for i in t.spawn_points.size():
+			if t.spawn_zones[i] != "segundo":
+				continue
+			var goal: Vector3 = t.spawn_points[i]
+			var pth := NavigationServer3D.map_get_path(map, from, goal, true)
+			if pth.size() > 1 and pth[pth.size() - 1].distance_to(goal) < 1.0 and goal.distance_to(from) > 8.0:
+				ok_nav = true
+				break
+		check(ok_nav, "los zombies pueden andar por Segundo Guada desde el portal")
 	if frame == 2710 + 3200:
-		var lp: Vector3 = t.bus.body.to_local(p.global_position)
-		var moved: float = t.bus.body.global_position.distance_to(log_lines[0])
-		check(moved > 8.0 and absf(lp.x) < 1.4 and absf(lp.z) < 6.2 and lp.y > 0.0,
-			"se puede viajar de pie en el autobús (%.0f m recorridos, jugador en %s)" % [moved, str(lp.snappedf(0.1))])
 		# easter egg: Panzer de L'Antica
-		t.bus.state = t.bus.State.WAITING
-		t.bus.wait_t = 999.0
-		for r in t.bus.riders:
-			r.riding_bus = false
-		t.bus.riders.clear()
 		p.global_position = t.landmark_nodes["lantica"].to_global(Vector3(0, 0.2, -5.0))
 		p.velocity = Vector3.ZERO
 	if frame == 2710 + 3240:

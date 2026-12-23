@@ -225,6 +225,7 @@ void fragment() {
 	}
 
 	// Ventanas, balcones y puertas
+	float win_relief = 0.0;
 	float sp = wstyle > 2.5 ? 2.9 : (wstyle > 0.5 && wstyle < 1.5 ? 3.0 : spacing);
 	float nwin = floor(len / sp);
 	if (len > 0.5 && nwin >= 1.0) {
@@ -253,6 +254,9 @@ void fragment() {
 			vec2 q = vec2(cx, fy);
 			float hole = rect(q, mn, mx) * fits;
 			float frame = rect(q, mn - vec2(0.1, is_door || balcony || shop ? 0.0 : 0.1), mx + vec2(0.1, 0.12)) * fits;
+			// relieve: marco que sobresale, hueco hundido y vierteaguas bajo la ventana
+			float sill = rect(q, vec2(mn.x - 0.16, mn.y - 0.09), vec2(mx.x + 0.16, mn.y)) * fits * (is_door || balcony || shop ? 0.0 : 1.0);
+			win_relief = frame * 0.04 - hole * 0.16 + sill * 0.06;
 
 			// Contraventanas (solo estilo clásico)
 			bool shutters = !is_door && !modern && !public_b && !shop && wstyle < 0.5 && r > 0.25 && pal > 0.35 && fits > 0.5;
@@ -345,6 +349,7 @@ void fragment() {
 			}
 			if (balcony && fits > 0.5) {
 				float slab = rect(q, vec2(mn.x - 0.25, -0.08), vec2(mx.x + 0.25, 0.06));
+				win_relief += slab * 0.12;
 				col = mix(col, vec3(0.45, 0.42, 0.38), slab);
 				float rail_zone = rect(q, vec2(mn.x - 0.2, 0.06), vec2(mx.x + 0.2, 1.05));
 				float bars = step(abs(fract(cx / 0.11) - 0.5), 0.09);
@@ -357,6 +362,7 @@ void fragment() {
 		}
 	}
 
+	hgt += win_relief;
 	// humedad que sube del suelo: más oscuro y brillante
 	col *= 1.0 - wet_base * 0.25;
 	rough = mix(rough, 0.35, wet_base * 0.6);
