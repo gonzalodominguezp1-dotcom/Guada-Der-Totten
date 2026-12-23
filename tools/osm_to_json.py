@@ -208,12 +208,32 @@ def add_catastro(path, nodes, ways):
                 blobs = [z.read(nm) for nm in z.namelist() if nm.lower().endswith(".gml")]
     else:
         blobs.append(open(path, "rb").read())
+    # plantas sobre rasante: vienen en las "partes" de cada edificio
+    floors = {}
+    if path.lower().endswith(".zip"):
+        with zipfile.ZipFile(path) as z:
+            for name in z.namelist():
+                if name.lower().endswith("buildingpart.gml"):
+                    for ev, el in ET.iterparse(z.open(name)):
+                        if el.tag.split("}")[-1] == "BuildingPart":
+                            gid = None
+                            for k_, v_ in el.attrib.items():
+                                if k_.endswith("id"):
+                                    gid = v_
+                            nf = None
+                            for sub in el.iter():
+                                if sub.tag.split("}")[-1] == "numberOfFloorsAboveGround" and sub.text and sub.text.strip().isdigit():
+                                    nf = int(sub.text.strip())
+                            if gid and nf:
+                                ref = gid.split("_part")[0].replace("ES.SDGC.BU.", "")
+                                floors[ref] = max(floors.get(ref, 0), nf)
+                            el.clear()
     polys = []
     for blob in blobs:
         root = ET.fromstring(blob)
         for el in root.iter():
             tag = el.tag.split("}")[-1]
-            if tag not in ("Building", "BuildingPart"):
+            if tag != "Building":
                 continue
             levels = None
             pos = None
@@ -227,6 +247,9 @@ def add_catastro(path, nodes, ways):
                 continue
             v = [float(x) for x in pos]
             pts = [utm30_to_ll(v[i], v[i + 1]) for i in range(0, len(v) - 1, 2)]
+            if levels is None:
+                gid = next((v_ for k_, v_ in el.attrib.items() if k_.endswith("id")), "")
+                levels = floors.get(gid.replace("ES.SDGC.BU.", ""))
             if len(pts) >= 4:
                 polys.append((pts, levels))
     # edificios OSM duplicados fuera
@@ -238,19 +261,25 @@ def add_catastro(path, nodes, ways):
                 c = not c
             j = i
         return c
-    keep = []
+    # los edificios de OSM se quedan (llevan nombres: bar Chiqui, Ayuntamiento...); se quitan
+    # las huellas del Catastro que caen encima de uno de ellos
+    osm_polys = []
     for w in ways:
         if "building" in w[1] and w[2] and all(r in nodes for r in w[2]):
-            la = sum(nodes[r][0] for r in w[2]) / len(w[2])
-            lo = sum(nodes[r][1] for r in w[2]) / len(w[2])
-            if any(inside((la, lo), p) for p, _l in polys if abs(p[0][0] - la) < 0.002 and abs(p[0][1] - lo) < 0.002):
-                continue
-        keep.append(w)
-    ways[:] = keep
+            osm_polys.append([nodes[r] for r in w[2]])
+    def cen(poly):
+        return (sum(p[0] for p in poly) / len(poly), sum(p[1] for p in poly) / len(poly))
+    kept = []
+    for pts, levels in polys:
+        c = cen(pts)
+        if any(abs(op[0][0] - c[0]) < 0.002 and abs(op[0][1] - c[1]) < 0.002 and inside(c, op) for op in osm_polys):
+            continue
+        kept.append((pts, levels))
+    polys[:] = kept
     for i, (pts, levels) in enumerate(polys):
         refs = []
         for k, (la, lo) in enumerate(pts):
-            nid = f"cat{i}_{k}"
+            nid = str(9_000_000_000 + i * 1000 + k)
             nodes[nid] = (la, lo)
             refs.append(nid)
         if refs[0] != refs[-1]:
@@ -258,7 +287,7 @@ def add_catastro(path, nodes, ways):
         tags = {"building": "yes", "source": "catastro"}
         if levels:
             tags["building:levels"] = str(levels)
-        ways.append((f"cat{i}", tags, refs))
+        ways.append((str(8_000_000_000 + i), tags, refs))
     return len(polys)
 
 

@@ -5,7 +5,7 @@ Compatibilidad: el PC del usuario no aguanta Forward+). Todo el mundo se genera 
 arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en español neutro.
 
 - Mapa: `data/town.json`, generado desde `data/map.osm` con
-  `python3 tools/osm_to_json.py data/map.osm data/map_sur.osm data/map_pueblo.osm data/town.json --crop=-175,60,262,560 --start "Chiqui" --tanatorio data/tanatorio.osm --backdrop=-1300,-450,900,1060 --dem <PNOA_MDT05...tif>`
+  `python3 tools/osm_to_json.py data/map.osm data/map_sur.osm data/map_pueblo.osm data/town.json --crop=-175,60,262,560 --start "Chiqui" --tanatorio data/tanatorio.osm --backdrop=-1300,-450,900,1060 --dem <PNOA_MDT05...tif> --catastro data/catastro_BU_28067.zip`
   (el .tif del MDT del IGN no está en el repo; `--dem` genera `data/terrain.bin`, rejilla de 5 m
   con alturas relativas al Bar Chiqui, y `tanatorio.town_lights`).
 - Relieve: `town.gy(p)` = altura del suelo. El recorte principal se queda plano (FLAT_MARGIN/
@@ -131,5 +131,6 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   ambiente/niebla azul fría, tanatorio con niebla verdosa y bidones ardiendo (`scripts/ambience.gd`).
 - Zombies realistas: si se ponen FBX/GLB de Mixamo (walk, run, attack, death, rise) en `assets/zombies/`,
   `zombie.gd` los usa en vez del cuerpo procedural.
-- Casas inventadas: OSM solo tiene ~80 edificios en el recorte y el conversor rellena ~700 (`fill_houses`).
-  Con `--catastro <zip INSPIRE Buildings de Guadalix>` usa las huellas reales del Catastro y no inventa ninguna.
+- Edificios reales: huellas del Catastro (INSPIRE Buildings de Guadalix, municipio 28067, `data/catastro_BU_28067.zip`,
+  fuente: Dirección General del Catastro) con plantas de las "buildingpart". Los edificios de OSM se quedan (tienen
+  nombres) y se quitan las huellas del Catastro que caen encima. Con `--catastro` NO se inventan casas (`fill_houses`).
