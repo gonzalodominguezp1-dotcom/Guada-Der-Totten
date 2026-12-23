@@ -445,6 +445,7 @@ func _target_speed() -> float:
 func _physics_process(delta: float) -> void:
 	var dt := delta * speed_mult
 	blink_t += delta
+	_summon_check()
 	match state:
 		State.WAITING:
 			v = 0.0
@@ -488,6 +489,48 @@ func _physics_process(delta: float) -> void:
 		bl.material_override.emission_energy_multiplier = 3.0 if on else 0.15
 	if engine:
 		engine.pitch_scale = 0.7 + v * 0.04
+
+
+## El bus viene al momento: si un jugador espera en una parada y el bus no
+## está allí (ni lleva gente dentro), aparece ya parado en esa parada. Y si
+## todos los jugadores están dentro, sale enseguida.
+var summon_cd := 0.0
+
+func _summon_check() -> void:
+	if speed_mult > 1.0 or not town.exterior_open:
+		return
+	summon_cd = maxf(summon_cd - get_physics_process_delta_time(), 0.0)
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty():
+		return
+	if state == State.WAITING:
+		var all_in := true
+		for p in players:
+			if not _inside(p.global_position):
+				all_in = false
+		if all_in and wait_t > 1.5:
+			wait_t = 1.5
+	if not riders.is_empty() or summon_cd > 0.0:
+		return
+	for p in players:
+		var pp: Vector2 = Vector2(p.global_position.x, p.global_position.z)
+		for k in stops.size():
+			var sp := _pos(_stop_s(k))
+			if pp.distance_to(sp) > 9.0:
+				continue
+			var bp := Vector2(body.global_position.x, body.global_position.z)
+			if bp.distance_to(sp) < 14.0:
+				return          # ya está en esta parada
+			summon_cd = 3.0
+			next_stop = k
+			s = _stop_s(k)
+			v = 0.0
+			state = State.DRIVING
+			_place(s)
+			_arrive()
+			wait_t = WAIT
+			Sfx.play3d("bus_horn", body.global_position, 0.0)
+			return
 
 
 ## Lleva a los viajeros "atornillados" al bus: se les aplica el mismo

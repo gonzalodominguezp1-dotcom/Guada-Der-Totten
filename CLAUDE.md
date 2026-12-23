@@ -35,7 +35,8 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   (MultiMesh billboard sin niebla, `_town_lights`). El cementerio NO se modela ni se puede visitar (petición del usuario).
 - Resto del pueblo de fondo (`scripts/backdrop.gd`, clave "backdrop"): casas y calles sencillas
   fuera del recorte, fusionadas por bloques de 100 m, sin colisión, visibility_range 300 m.
-- Autobús 726 (`scripts/bus.gd`): circular con 3 paradas (BUS_STOPS del conversor: Bar Chiqui,
+- Autobús 726 (`scripts/bus.gd`): viene al momento si esperas en una parada (`_summon_check`) y sale
+  enseguida si todos están dentro. Circular con 3 paradas (BUS_STOPS del conversor: Bar Chiqui,
   Instituto, Segundo Guada). Ruta = BUS_ROUTE a mano (Chiqui→instituto) + camino más corto por
   OSM (→ Segundo Guada → BUS_RETURN_VIA → avenida por el oeste → Chiqui). En marcha el viajero
   queda quieto (`player.riding_bus`) y `_carry` le aplica el movimiento del bus.
@@ -130,3 +131,5 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   ambiente/niebla azul fría, tanatorio con niebla verdosa y bidones ardiendo (`scripts/ambience.gd`).
 - Zombies realistas: si se ponen FBX/GLB de Mixamo (walk, run, attack, death, rise) en `assets/zombies/`,
   `zombie.gd` los usa en vez del cuerpo procedural.
+- Casas inventadas: OSM solo tiene ~80 edificios en el recorte y el conversor rellena ~700 (`fill_houses`).
+  Con `--catastro <zip INSPIRE Buildings de Guadalix>` usa las huellas reales del Catastro y no inventa ninguna.

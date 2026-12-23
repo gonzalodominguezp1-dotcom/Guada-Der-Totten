@@ -193,6 +193,75 @@ def load_many(srcs):
     return nodes, node_tags, bb0, ways
 
 
+def add_catastro(path, nodes, ways):
+    """Mete las huellas del Catastro (INSPIRE BU, EPSG:25830) como vías OSM building=yes
+    con building:levels, y quita los edificios de OSM que caen dentro (duplicados)."""
+    import zipfile
+    from utm30 import utm30_to_ll
+    blobs = []
+    if path.lower().endswith(".zip"):
+        with zipfile.ZipFile(path) as z:
+            for name in z.namelist():
+                if name.lower().endswith(".gml") and "building" in name.lower() and "part" not in name.lower():
+                    blobs.append(z.read(name))
+            if not blobs:
+                blobs = [z.read(nm) for nm in z.namelist() if nm.lower().endswith(".gml")]
+    else:
+        blobs.append(open(path, "rb").read())
+    polys = []
+    for blob in blobs:
+        root = ET.fromstring(blob)
+        for el in root.iter():
+            tag = el.tag.split("}")[-1]
+            if tag not in ("Building", "BuildingPart"):
+                continue
+            levels = None
+            pos = None
+            for sub in el.iter():
+                st = sub.tag.split("}")[-1]
+                if st == "numberOfFloorsAboveGround" and sub.text and sub.text.strip().isdigit():
+                    levels = int(sub.text.strip())
+                elif st == "posList" and pos is None and sub.text:
+                    pos = sub.text.split()
+            if not pos:
+                continue
+            v = [float(x) for x in pos]
+            pts = [utm30_to_ll(v[i], v[i + 1]) for i in range(0, len(v) - 1, 2)]
+            if len(pts) >= 4:
+                polys.append((pts, levels))
+    # edificios OSM duplicados fuera
+    def inside(pt, poly):
+        c = False
+        j = len(poly) - 1
+        for i in range(len(poly)):
+            if (poly[i][0] > pt[0]) != (poly[j][0] > pt[0]) and pt[1] < (poly[j][1] - poly[i][1]) * (pt[0] - poly[i][0]) / (poly[j][0] - poly[i][0] + 1e-15) + poly[i][1]:
+                c = not c
+            j = i
+        return c
+    keep = []
+    for w in ways:
+        if "building" in w[1] and w[2] and all(r in nodes for r in w[2]):
+            la = sum(nodes[r][0] for r in w[2]) / len(w[2])
+            lo = sum(nodes[r][1] for r in w[2]) / len(w[2])
+            if any(inside((la, lo), p) for p, _l in polys if abs(p[0][0] - la) < 0.002 and abs(p[0][1] - lo) < 0.002):
+                continue
+        keep.append(w)
+    ways[:] = keep
+    for i, (pts, levels) in enumerate(polys):
+        refs = []
+        for k, (la, lo) in enumerate(pts):
+            nid = f"cat{i}_{k}"
+            nodes[nid] = (la, lo)
+            refs.append(nid)
+        if refs[0] != refs[-1]:
+            refs.append(refs[0])
+        tags = {"building": "yes", "source": "catastro"}
+        if levels:
+            tags["building:levels"] = str(levels)
+        ways.append((f"cat{i}", tags, refs))
+    return len(polys)
+
+
 def load_osm(src):
     root = ET.parse(src).getroot()
     nodes, node_tags = {}, {}
@@ -225,6 +294,8 @@ def main():
     ap.add_argument("--crop", help="X0,Z0,X1,Z1 en metros desde el centro de la exportación")
     ap.add_argument("--start", default="", help="nombre del lugar de inicio")
     ap.add_argument("--no-fill", action="store_true")
+    ap.add_argument("--catastro", help="edificios del Catastro (INSPIRE Buildings, .zip o .gml): huellas reales; "
+                    "con esto ya no se inventan casas de relleno")
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
     rng = random.Random(args.seed)
@@ -233,6 +304,10 @@ def main():
         ap.error("faltan archivos: entrada(s) .osm y salida .json")
     args.dst = args.files[-1]
     nodes, node_tags, (minlat, minlon, maxlat, maxlon), ways = load_many(args.files[:-1])
+    if args.catastro:
+        n_cat = add_catastro(args.catastro, nodes, ways)
+        print(f"Catastro: {n_cat} edificios reales (se quitan las casas inventadas)")
+        args.no_fill = True
     lat0, lon0 = (minlat + maxlat) / 2, (minlon + maxlon) / 2
     kx = 111320.0 * math.cos(math.radians(lat0))
     kz = 110540.0
@@ -459,7 +534,7 @@ def main():
         out["tanatorio"] = tanatorio_json(args.tanatorio)
     if args.backdrop:
         out["backdrop"] = backdrop_json(ways, nodes, proj, rel, detail_rects,
-                                        tuple(float(v) for v in args.backdrop.split(",")), rng)
+                                        tuple(float(v) for v in args.backdrop.split(",")), rng, fill=not args.no_fill)
         print(f"Fondo: {len(out['backdrop']['buildings'])} casas, {len(out['backdrop']['streets'])} tramos de calle")
     if args.dem and args.backdrop:
         out["terrain"] = terrain_export(args.dem, args.dst, lat0, lon0, kx, kz, ox, oz,
@@ -630,7 +705,7 @@ def terrain_export(dem_path, dst, lat0, lon0, kx, kz, ox, oz, rect, out):
 
 # ------------------------------------------------------------------ fondo
 
-def backdrop_json(ways, nodes, proj, rel, rects_in, rect, rng):
+def backdrop_json(ways, nodes, proj, rel, rects_in, rect, rng, fill=True):
     """El resto del pueblo, fuera del recorte jugable: calles y casas (de OSM y
     de relleno) para verlas de lejos entre la niebla. Sin colisión ni interiores."""
     def outside(p):
@@ -671,7 +746,8 @@ def backdrop_json(ways, nodes, proj, rel, rects_in, rect, rng):
     crop_polys = [[[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]] for c in rects_in]
     # casas solo en calles del casco (no en carreteras ni caminos de las afueras)
     urban = [s_ for s_ in streets if s_["type"] in ("residential", "living_street", "pedestrian")]
-    fill_houses(buildings, urban, [], [], rect, rng, extra_obstacles=crop_polys
+    if fill:
+        fill_houses(buildings, urban, [], [], rect, rng, extra_obstacles=crop_polys
                 + [s_["points"] for s_ in streets if s_["type"] not in ("residential", "living_street", "pedestrian")])
     out_b = [{"points": [rel(p) for p in b["points"]], "height": round(b["height"], 1)} for b in buildings]
     out_s = [{"points": [rel(p) for p in s_["points"]], "width": s_["width"]} for s_ in streets]
