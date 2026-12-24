@@ -86,6 +86,42 @@ func _ready() -> void:
 	Sfx.loop_2d("wind_loop", -18.0)
 
 
+## [F8]: muestra dónde estás (coordenadas y zona) y lo copia al portapapeles, para
+## avisar de fallos del mapa con el sitio exacto
+var where_label: Label
+
+func _where_mode() -> void:
+	if not player:
+		return
+	if Input.is_action_just_pressed("where"):
+		if where_label == null:
+			var cl := CanvasLayer.new()
+			cl.layer = 21
+			add_child(cl)
+			where_label = Label.new()
+			where_label.add_theme_font_size_override("font_size", 18)
+			where_label.add_theme_color_override("font_color", Color(0.5, 1.0, 0.6))
+			where_label.add_theme_color_override("font_outline_color", Color.BLACK)
+			where_label.add_theme_constant_override("outline_size", 6)
+			where_label.position = Vector2(16, 90)
+			cl.add_child(where_label)
+			where_label.visible = false
+		where_label.visible = not where_label.visible
+		if where_label.visible:
+			DisplayServer.clipboard_set(_where_text())
+	if where_label and where_label.visible:
+		where_label.text = _where_text() + "   (copiado con F8)"
+
+
+func _where_text() -> String:
+	var p3: Vector3 = player.global_position
+	var lvl := "pueblo"
+	if current_level:
+		lvl = String(current_level.name)
+	var yaw := int(round(rad_to_deg(player.rotation.y))) % 360
+	return "x=%d z=%d y=%.1f mira=%d° nivel=%s" % [roundi(p3.x), roundi(p3.z), p3.y, yaw, lvl]
+
+
 ## Modo tester [F10]: dinero infinito e inmortal, para probar el easter egg
 var tester_label: Label
 
@@ -122,6 +158,7 @@ func _post_fx_follow() -> void:
 	if ash and player:
 		ash.global_position = player.global_position + Vector3.UP * 4.0
 	_tester_mode()
+	_where_mode()
 	if Input.is_action_just_pressed("moab") and moab and player:
 		moab.request_moab(player)
 	if Input.is_action_just_pressed("toggle_fx") and post_fx:
@@ -265,6 +302,7 @@ func _setup_input() -> void:
 	_add_key("toggle_fx", KEY_F9)
 	_add_key("tester", KEY_F10)
 	_add_key("moab", KEY_B)
+	_add_key("where", KEY_F8)
 	_add_key("weapon_1", KEY_1)
 	_add_key("weapon_2", KEY_2)
 	_add_mouse("shoot", MOUSE_BUTTON_LEFT)
