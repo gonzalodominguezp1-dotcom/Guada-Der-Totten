@@ -542,8 +542,9 @@ func _bar_counter() -> void:
 	_box(Vector3(COUNTER_X - 0.02, 1.52, -7.2), Vector3(0.16, 0.04, 0.04), m_chrome, false)
 	for k in 6:
 		var z := z0 + 0.4 + k * 1.1
-		_cyl(Vector3(COUNTER_X + 0.75, 0.38, z), 0.025, 0.04, 0.76, m_chrome, Vector3.ZERO, 6)
-		_cyl(Vector3(COUNTER_X + 0.75, 0.78, z), 0.19, 0.19, 0.07, m_red, Vector3.ZERO, 14)
+		if Props.instance("taburete", self, Vector3(COUNTER_X + 0.75, 0.03, z), rng.randf_range(0, TAU)) == null:
+			_cyl(Vector3(COUNTER_X + 0.75, 0.38, z), 0.025, 0.04, 0.76, m_chrome, Vector3.ZERO, 6)
+			_cyl(Vector3(COUNTER_X + 0.75, 0.78, z), 0.19, 0.19, 0.07, m_red, Vector3.ZERO, 14)
 	# trasera: mueble bajo, botelleros, cafetera
 	var back_x := SPLIT_X + 0.38
 	_box(Vector3(back_x, 0.47, -8.7), Vector3(0.6, 0.94, 3.6), m_dark_wood)
@@ -702,11 +703,12 @@ func _table(pos: Vector3, chairs: int) -> void:
 	cs.shape = shape
 	cs.position.y = 0.4
 	body.add_child(cs)
-	var cloth := BoxMesh.new()
-	cloth.size = Vector3(0.95, 0.28, 0.95)
-	_mesh(cloth, m_cloth, Vector3(0, 0.64, 0), Vector3(0, rng.randf_range(-0.1, 0.1), 0), body)
-	_cyl(Vector3(0, 0.3, 0), 0.04, 0.04, 0.6, m_metal, Vector3.ZERO, 8, body)
-	_cyl(Vector3(0, 0.02, 0), 0.25, 0.28, 0.04, m_metal, Vector3.ZERO, 12, body)
+	if Props.instance("mesa_cuadros", body, Vector3(0, 0.02, 0), rng.randf_range(-0.1, 0.1)) == null:
+		var cloth := BoxMesh.new()
+		cloth.size = Vector3(0.95, 0.28, 0.95)
+		_mesh(cloth, m_cloth, Vector3(0, 0.64, 0), Vector3(0, rng.randf_range(-0.1, 0.1), 0), body)
+		_cyl(Vector3(0, 0.3, 0), 0.04, 0.04, 0.6, m_metal, Vector3.ZERO, 8, body)
+		_cyl(Vector3(0, 0.02, 0), 0.25, 0.28, 0.04, m_metal, Vector3.ZERO, 12, body)
 	_box(Vector3(0.1, 0.83, 0.05), Vector3(0.1, 0.08, 0.05), m_chrome, false, body)
 	_cyl(Vector3(-0.2, 0.84, -0.1), 0.035, 0.03, 0.1, m_glass, Vector3.ZERO, 8, body)
 	for k in chairs:
@@ -725,6 +727,9 @@ func _chair(pos: Vector3, yaw: float) -> Node3D:
 	n.position = pos
 	n.rotation.y = yaw
 	add_child(n)
+	# sillas de Blender: aluminio en la terraza delantera, madera curvada dentro
+	if Props.instance("silla_aluminio" if pos.z > Z_TERRACE else "silla_madera", n) != null:
+		return n
 	_box(Vector3(0, 0.46, 0), Vector3(0.42, 0.04, 0.42), m_metal, false, n)
 	_box(Vector3(0, 0.72, 0.19), Vector3(0.42, 0.5, 0.03), m_metal, false, n)
 	for x in [-0.18, 0.18]:
@@ -737,11 +742,15 @@ func _tinaja(pos: Vector3, s := 1.0) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
 	add_child(body)
-	var sm := SphereMesh.new()
-	sm.radius = 0.36 * s
-	sm.height = 0.95 * s
-	_mesh(sm, m_clay, Vector3(0, 0.48 * s, 0), Vector3.ZERO, body)
-	_cyl(Vector3(0, 0.97 * s, 0), 0.17 * s, 0.14 * s, 0.12 * s, m_clay, Vector3.ZERO, 14, body)
+	var tj := Props.instance("tinaja", body)
+	if tj:
+		tj.scale = Vector3.ONE * s
+	else:
+		var sm := SphereMesh.new()
+		sm.radius = 0.36 * s
+		sm.height = 0.95 * s
+		_mesh(sm, m_clay, Vector3(0, 0.48 * s, 0), Vector3.ZERO, body)
+		_cyl(Vector3(0, 0.97 * s, 0), 0.17 * s, 0.14 * s, 0.12 * s, m_clay, Vector3.ZERO, 14, body)
 	var cs := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.36 * s

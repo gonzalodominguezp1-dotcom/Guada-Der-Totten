@@ -134,8 +134,14 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
 - Caras: `shaders/face_wrap.gdshader` proyecta la foto sobre media esfera (ya no es un cartón plano).
 - Iluminación: farolas de sodio naranjas y ~22 % de mercurio verdosas con halo (`_lamp_halo_mesh`), luz
   ambiente/niebla azul fría, tanatorio con niebla verdosa y bidones ardiendo (`scripts/ambience.gd`).
-- Zombies realistas: si se ponen FBX/GLB de Mixamo (walk, run, attack, death, rise) en `assets/zombies/`,
-  `zombie.gd` los usa en vez del cuerpo procedural.
+- Zombies realistas: FBX de Mixamo (personaje "Copzombie", animaciones walk, run, attack, death, rise) en
+  `assets/zombies/` (fuera de LFS); `zombie.gd` los usa en vez del cuerpo procedural. OJO: cada FBX trae una
+  pista "Take 001" vacía (pose T): se coge la de más claves ("mixamo_com"). rise (6 s) y attack van acelerados.
+  Las caras de los colegas van en un BoneAttachment3D del hueso Head (`_mixamo_head`).
+- Objetos modelados en Blender: `python3 tools/blender_props.py assets/props` (pip install bpy) → GLB en
+  `assets/props/` (fuera de LFS), cargados con `Props.mesh()/Props.instance()` (`scripts/props.gd`): mesa con
+  mantel de cuadros, silla de madera curvada (comedor), silla de aluminio (terraza), taburete, tinaja, farol
+  fernandino + poste + brazo de pared (farolas de town_generator). Si falta el GLB se usa lo procedural.
 - Edificios reales: huellas del Catastro (INSPIRE Buildings de Guadalix, municipio 28067, `data/catastro_BU_28067.zip`,
   fuente: Dirección General del Catastro) con plantas de las "buildingpart". Los edificios de OSM se quedan (tienen
   nombres) y se quitan las huellas del Catastro que caen encima. Con `--catastro` NO se inventan casas (`fill_houses`).

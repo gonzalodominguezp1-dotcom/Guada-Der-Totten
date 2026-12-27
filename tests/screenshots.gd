@@ -17,6 +17,8 @@ func cam(pos: Vector3, target: Vector3, space: String):
 	var ref: Node3D = null
 	if space == "bar":
 		ref = b
+	elif space.begins_with("lamp"):
+		ref = main.town.lamps[int(space.substr(4))]["light"].get_parent()
 	elif main.town.landmark_nodes.has(space):
 		ref = main.town.landmark_nodes[space]
 	var cp: Vector3 = ref.to_global(pos) if ref else pos

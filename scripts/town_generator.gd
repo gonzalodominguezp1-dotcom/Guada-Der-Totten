@@ -1599,14 +1599,22 @@ func _build_lamps() -> void:
 	var holder := Node3D.new()
 	holder.name = "Farolas"
 	add_child(holder)
-	var lantern := _lantern_mesh()
+	var lantern: Mesh = _lantern_mesh()
 	var bracket := _bracket_mesh()
 	var post_st := SurfaceTool.new()
 	post_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_cyl_into(post_st, Transform3D(Basis(), Vector3(0, 0.25, 0)), 0.12, 0.16, 0.5, 10)
 	_cyl_into(post_st, Transform3D(Basis(), Vector3(0, 1.9, 0)), 0.045, 0.075, 3.0, 8)
 	_cyl_into(post_st, Transform3D(Basis(), Vector3(0, 3.45, 0)), 0.09, 0.05, 0.15, 8)
-	var post_mesh := post_st.commit()
+	var post_mesh: Mesh = post_st.commit()
+	# modelos de Blender (tools/blender_props.py) si están
+	var bl_lantern := Props.mesh("farol_fernandino")
+	if bl_lantern and bl_lantern.get_surface_count() >= 2:
+		lantern = bl_lantern
+	var bl_post := Props.mesh("farola_poste")
+	if bl_post:
+		post_mesh = bl_post
+	var bl_bracket := Props.mesh("farola_brazo")
 
 	var candidates: Array = []
 	for c in _sidewalk_points(20.0, 0.6, "alt", 6.0):
@@ -1637,7 +1645,11 @@ func _build_lamps() -> void:
 			lamp.position = Vector3(wp.x, 0, wp.y)
 			lamp.rotation.y = atan2(wall["normal"].x, wall["normal"].y)
 			head_y = 3.9
-			_mesh_node(lamp, bracket, iron_mat, Vector3(0, head_y + 0.35, 0))
+			if bl_bracket:
+				var br := _mesh_node(lamp, bl_bracket, iron_mat, Vector3(0, head_y + 0.6, 0))
+				br.rotation.y = PI
+			else:
+				_mesh_node(lamp, bracket, iron_mat, Vector3(0, head_y + 0.35, 0))
 		else:
 			lamp.position = Vector3(p.x, gy(p), p.y)
 			_mesh_node(lamp, post_mesh, iron_mat)

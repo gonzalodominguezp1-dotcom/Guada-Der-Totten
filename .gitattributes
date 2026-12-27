@@ -8,3 +8,5 @@
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 *.fbx filter=lfs diff=lfs merge=lfs -text
 assets/weapons/*.glb -filter -diff -merge binary
+assets/zombies/* -filter -diff -merge binary
+assets/props/* -filter -diff -merge binary

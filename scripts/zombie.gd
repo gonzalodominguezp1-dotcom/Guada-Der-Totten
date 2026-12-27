@@ -120,6 +120,14 @@ func _ready() -> void:
 	head_tilt = randf_range(-0.35, 0.35)
 	if special != "":
 		_setup_special()
+	elif head == null and anim_player:
+		# zombie de Mixamo: la cara va pegada al hueso de la cabeza
+		if face == "" and randf() < CROWD_FACE_CHANCE:
+			face = CROWD_FACES[randi() % CROWD_FACES.size()]
+		if face != "":
+			var hh := _mixamo_head()
+			if hh:
+				add_face(hh, face, Vector3(0, 0.1, -0.105), Vector2(0.17, 0.21), true)
 	elif head:
 		if face == "" and randf() < CROWD_FACE_CHANCE:
 			face = CROWD_FACES[randi() % CROWD_FACES.size()]
@@ -137,8 +145,10 @@ func _rise() -> void:
 	visual.position.y = -1.95
 	if anim_player and _mixamo_anims.has("rise"):
 		_play("rise")
+		# la de Mixamo dura 6 s: se acelera para salir del suelo en ~2 s, como la procedural
+		anim_player.speed_scale = _mixamo_anims["rise"].length / 2.0
 		visual.position.y = 0.0
-		get_tree().create_timer(_mixamo_anims["rise"].length * 0.9).timeout.connect(_end_rise)
+		get_tree().create_timer(1.9).timeout.connect(_end_rise)
 		return
 	var tw := create_tween()
 	tw.tween_property(visual, "position:y", 0.0, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -501,13 +511,24 @@ static func _load_mixamo() -> void:
 		var inst: Node = scene.instantiate()
 		var ap := _find_anim_player(inst)
 		if ap:
+			# la pista buena es la de más claves ("mixamo_com"); "Take 001" sale vacía (pose T)
+			var best := ""
+			var best_k := -1
 			for n in ap.get_animation_list():
 				if n == "RESET":
 					continue
-				var a: Animation = ap.get_animation(n).duplicate()
+				var an: Animation = ap.get_animation(n)
+				var k := 0
+				for t in an.get_track_count():
+					k = maxi(k, an.track_get_key_count(t))
+				if k > best_k:
+					best_k = k
+					best = n
+			if best != "":
+				var n := best
+				var a: Animation = ap.get_animation(n)
 				a.loop_mode = Animation.LOOP_LINEAR if anim_name in ["walk", "run"] else Animation.LOOP_NONE
 				_mixamo_anims[anim_name] = a
-				break
 		inst.free()
 	if not _mixamo_anims.is_empty():
 		print("Zombies de Mixamo cargados: ", _mixamo_anims.keys())
@@ -545,6 +566,37 @@ func _build_mixamo() -> void:
 	anim_player.add_animation_library("z", lib)
 	_play("walk")
 	anim_player.seek(randf() * 1.0, true)
+
+
+## Nodo pegado al hueso de la cabeza del modelo de Mixamo, en metros y mirando a -Z
+## (como la cabeza del cuerpo procedural), para colgar la cara de los colegas.
+func _mixamo_head() -> Node3D:
+	var sk: Skeleton3D = null
+	var st: Array = [visual]
+	while not st.is_empty():
+		var n: Node = st.pop_back()
+		if n is Skeleton3D:
+			sk = n
+			break
+		st.append_array(n.get_children())
+	if sk == null:
+		return null
+	var bi := -1
+	for i in sk.get_bone_count():
+		if sk.get_bone_name(i).ends_with("Head"):
+			bi = i
+			break
+	if bi < 0:
+		return null
+	var att := BoneAttachment3D.new()
+	att.bone_idx = bi
+	sk.add_child(att)
+	var holder := Node3D.new()
+	att.add_child(holder)
+	var gs: Vector3 = sk.global_transform.basis.get_scale()
+	holder.scale = Vector3(1.0 / gs.x, 1.0 / gs.y, 1.0 / gs.z)
+	holder.rotation.y = PI
+	return holder
 
 
 func _merged_aabb(n: Node, xf: Transform3D) -> AABB:
@@ -739,6 +791,8 @@ func _try_attack() -> void:
 	attack_anim = 1.0
 	Sfx.play3d("zombie_attack_%d" % (randi() % 3), global_position + Vector3(0, 1.5, 0), -2.0, randf_range(0.85, 1.15))
 	_play("attack", 0.1)
+	if anim_player:
+		anim_player.speed_scale = 2.4
 	# el golpe llega un poco después del gesto
 	await get_tree().create_timer(0.25).timeout
 	if dead or not is_inside_tree() or player.downed or player.dead:
