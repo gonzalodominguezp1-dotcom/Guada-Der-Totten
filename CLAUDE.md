@@ -142,6 +142,14 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   `assets/props/` (fuera de LFS), cargados con `Props.mesh()/Props.instance()` (`scripts/props.gd`): mesa con
   mantel de cuadros, silla de madera curvada (comedor), silla de aluminio (terraza), taburete, tinaja, farol
   fernandino + poste + brazo de pared (farolas de town_generator). Si falta el GLB se usa lo procedural.
+- Edificios singulares en Blender: `python3 tools/blender_buildings.py assets/props [nombre]` (referencias: fotos
+  públicas de Google Imágenes, dic. 2026; detalle en el docstring). "Pieles" exteriores `skin_ayuntamiento`,
+  `skin_polideportivo`, `skin_lantica`, `skin_tanatorio` (opción "skin" de `Interiors.shell()`: quita fachada y tejado
+  procedurales y deja colisión e interior; cada builder salta su decoración exterior si `root.get_meta("skinned")`),
+  `iglesia` (modelo completo; colisión en `Interiors._iglesia_colision`) y `skin_casa_juventud` (en coordenadas del
+  mundo a partir de la planta OSM; entrada en el lado más cercano a su plazuela, letrero `_juventud_sign`).
+  Texturas procedurales con mapa de normales (sillería, ladrillo, bloque, mampostería, teja árabe, chapa, aplacado).
+  Vídeo: `tests/showcase_buildings.gd`.
 - Edificios reales: huellas del Catastro (INSPIRE Buildings de Guadalix, municipio 28067, `data/catastro_BU_28067.zip`,
   fuente: Dirección General del Catastro) con plantas de las "buildingpart". Los edificios de OSM se quedan (tienen
   nombres) y se quitan las huellas del Catastro que caen encima. Con `--catastro` NO se inventan casas (`fill_houses`).

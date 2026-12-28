@@ -905,12 +905,16 @@ func _build_buildings() -> void:
 		body.name = b["name"] if b["name"] != "" else "Casa%d" % idx
 		holder.add_child(body)
 		body.position.y = base
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		body.add_child(mi)
 		var cs := CollisionShape3D.new()
 		cs.shape = mesh.create_trimesh_shape()
 		body.add_child(cs)
+		# edificios con piel de Blender (en coordenadas del mundo)
+		if lname.contains("juventud") and Props.instance("skin_casa_juventud", body) != null:
+			_juventud_sign(body, pts)
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		body.add_child(mi)
 
 		if quad:
 			_hip_roof(body, pts, h, b["type"] == "tower", dark_roof_mat if lname.contains("juventud") else null, ob[0])
@@ -1012,6 +1016,39 @@ func _hip_roof(parent: Node3D, pts: PackedVector2Array, h: float, steep: bool, m
 
 
 ## Cartel en la fachada que da a la calle (Casa de la Juventud, Hogar del Mayor)
+## Letrero sobre el panel rojo del cuerpo de entrada de la Casa de la Juventud de Blender
+## (misma regla que tools/blender_buildings.py: el lado más cercano a su plazuela).
+func _juventud_sign(body: Node3D, pts: PackedVector2Array) -> void:
+	var pc := Vector2.ZERO
+	for pz in plazuelas:
+		if str(pz["name"]).to_lower().contains("juventud"):
+			for q in pz["points"]:
+				pc += Vector2(q[0], q[1]) / float(pz["points"].size())
+	var best := 0
+	var best_d := INF
+	for i in pts.size():
+		var m := (pts[i] + pts[(i + 1) % pts.size()]) * 0.5
+		if m.distance_to(pc) < best_d:
+			best_d = m.distance_to(pc)
+			best = i
+	var a := pts[best]
+	var c := pts[(best + 1) % pts.size()]
+	var e := (c - a).normalized()
+	var n := Vector2(e.y, -e.x)
+	if Geometry2D.is_point_in_polygon((a + c) * 0.5 + n * 0.1, pts):
+		n = -n
+	var mid := (a + c) * 0.5 + n * 1.28
+	var lb := Label3D.new()
+	lb.text = "CASA DE LA\nJUVENTUD"
+	lb.font_size = 56
+	lb.pixel_size = 0.0045
+	lb.modulate = Color(0.97, 0.95, 0.9)
+	lb.outline_size = 0
+	lb.position = Vector3(mid.x, 2.8, mid.y)
+	lb.rotation.y = atan2(n.x, n.y)
+	body.add_child(lb)
+
+
 func _public_sign(body: Node3D, b: Dictionary) -> void:
 	var pts: PackedVector2Array = b["points"]
 	var lname: String = b["name"].to_lower()

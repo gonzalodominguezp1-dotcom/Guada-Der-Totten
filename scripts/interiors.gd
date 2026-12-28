@@ -73,6 +73,11 @@ static func shell(root: Node3D, town, o: Dictionary) -> void:
 	col.a = float(int(o["kind"]) * 64 + int(o.get("style", 0)) * 16 + int(o.get("seed", 3)) % 16) / 255.0
 	var lining: Material = o.get("lining", null)
 	var ceil_h: float = o.get("ceil_h", 0.0)
+	# "piel" exterior modelada en Blender (tools/blender_buildings.py): sustituye la fachada y el tejado
+	var skinned := false
+	if o.has("skin") and Props.instance(o["skin"], root) != null:
+		skinned = true
+		root.set_meta("skinned", true)
 	var thick := 0.3
 	for fname in faces:
 		var a: Vector2 = faces[fname][0]
@@ -129,13 +134,14 @@ static func shell(root: Node3D, town, o: Dictionary) -> void:
 					lm.position = Vector3(lmid.x, (ly0 + top) * 0.5, lmid.y)
 					lm.rotation.y = atan2(-dir.y, dir.x)
 					root.add_child(lm)
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = town.facade_mat
-		root.add_child(mi)
+		if not skinned:
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = town.facade_mat
+			root.add_child(mi)
 	if ceil_h > 0.0:
 		L._box(root, Vector3(0, ceil_h + 0.1, -d * 0.5), Vector3(w - 0.62, 0.2, d - 0.62), _soft(town, Color(0.85, 0.84, 0.8), 0.95, 0.5))
-	if o.get("roof", "hip") == "hip":
+	if o.get("roof", "hip") == "hip" and not skinned:
 		town._hip_roof(root, PackedVector2Array([Vector2(xa, 0), Vector2(xb, 0), Vector2(xb, -d), Vector2(xa, -d)]), h, false)
 
 
@@ -435,7 +441,8 @@ static func lantica(root: Node3D, town) -> void:
 	lining.set_shader_parameter("lower", Color(0.28, 0.16, 0.08))
 	shell(root, town, {"w": w, "d": d, "h": 6.6, "kind": 1, "style": 1, "tint": Color(0.9, 0.8, 0.6), "seed": 7,
 		"doors": [{"face": "front", "t0": door_t - 0.8, "t1": door_t + 0.8, "h": 2.6}],
-		"lining": lining, "ceil_h": 3.2})
+		"lining": lining, "ceil_h": 3.2, "skin": "skin_lantica"})
+	var skinned: bool = root.get_meta("skinned", false)
 	var floor_mat := ShaderMaterial.new()
 	floor_mat.shader = FLOOR_SHADER
 	floor_mat.set_shader_parameter("noise_tex", town.noise_tex)
@@ -444,17 +451,19 @@ static func lantica(root: Node3D, town) -> void:
 	var wood := _soft(town, Color(0.30, 0.18, 0.09), 0.6, 2.0)
 	var brick := _m(Color(0.62, 0.32, 0.22), 0.9)
 	# fachada: esquinas de ladrillo, aleros de madera, cartel, balcón de la esquina
-	for x in [-w * 0.5, w * 0.5]:
-		L._box(root, Vector3(x, 3.3, 0.02), Vector3(0.5, 6.6, 0.08), brick)
-	L._box(root, Vector3(0, 3.25, 0.06), Vector3(w, 0.18, 0.1), brick)
-	L._box(root, Vector3(0, 6.6, 0.3), Vector3(w + 0.8, 0.12, 0.7), wood)
-	for k in 16:
-		L._box(root, Vector3(-w * 0.5 + 0.5 + k, 6.5, 0.3), Vector3(0.1, 0.12, 0.6), wood)
+	if not skinned:
+		for x in [-w * 0.5, w * 0.5]:
+			L._box(root, Vector3(x, 3.3, 0.02), Vector3(0.5, 6.6, 0.08), brick)
+		L._box(root, Vector3(0, 3.25, 0.06), Vector3(w, 0.18, 0.1), brick)
+		L._box(root, Vector3(0, 6.6, 0.3), Vector3(w + 0.8, 0.12, 0.7), wood)
+		for k in 16:
+			L._box(root, Vector3(-w * 0.5 + 0.5 + k, 6.5, 0.3), Vector3(0.1, 0.12, 0.6), wood)
 	var board := L._box(root, Vector3(-1.5, 2.85, 0.1), Vector3(5.0, 0.55, 0.08), _m(Color(0.08, 0.08, 0.08), 0.5))
 	L._label(board, "L'ANTICA  ·  RISTORANTE", Vector3(0, 0, 0.05), 64, Color(0.95, 0.8, 0.45), 0.005)
-	L._box(root, Vector3(w * 0.5 - 1.3, 4.0, 0.5), Vector3(2.0, 0.12, 1.0), wood)
-	for k in 9:
-		L._box(root, Vector3(w * 0.5 - 2.2 + k * 0.22, 4.45, 0.98), Vector3(0.03, 0.8, 0.03), _m(Color(0.05, 0.05, 0.05), 0.5))
+	if not skinned:
+		L._box(root, Vector3(w * 0.5 - 1.3, 4.0, 0.5), Vector3(2.0, 0.12, 1.0), wood)
+		for k in 9:
+			L._box(root, Vector3(w * 0.5 - 2.2 + k * 0.22, 4.45, 0.98), Vector3(0.03, 0.8, 0.03), _m(Color(0.05, 0.05, 0.05), 0.5))
 	# verja de forja abierta en la puerta de la esquina
 	var gate := L._box(root, Vector3(door_t - w * 0.5 + 0.9, 1.3, 0.75), Vector3(0.05, 2.5, 1.5), _m(Color(0.12, 0.1, 0.08), 0.5, 0.4))
 	gate.rotation.y = 0.15
@@ -565,15 +574,16 @@ static func polideportivo(root: Node3D, town) -> void:
 	var doors := [{"face": "front", "t0": hw - 9.0 - 1.1, "t1": hw - 9.0 + 1.1, "h": 2.6},
 		{"face": "front", "t0": hw + 9.0 - 1.1, "t1": hw + 9.0 + 1.1, "h": 2.6}]
 	shell(root, town, {"w": w, "d": d, "h": h, "kind": 2, "style": 3, "tint": Color(0.8, 0.8, 0.8), "seed": 5,
-		"windows": false, "doors": doors, "roof": "none",
+		"windows": false, "doors": doors, "roof": "none", "skin": "skin_polideportivo",
 		"lining": _soft(town, Color(0.72, 0.72, 0.70), 0.95, 0.4)})
+	var skinned: bool = root.get_meta("skinned", false)
 	var yellow := _m(Color(0.95, 0.75, 0.1), 0.5)
 	var white := _m(Color(0.92, 0.92, 0.9), 0.7)
 	var concrete := _soft(town, Color(0.78, 0.77, 0.74), 0.9, 0.5)
 	var metal := _m(Color(0.6, 0.62, 0.64), 0.5, 0.5)
 	var glass := _m(Color(0.08, 0.1, 0.12), 0.1)
 	# pilastras amarillas, franja blanca y ventanas altas
-	for zf in [0.0, -d]:
+	for zf in ([] if skinned else [0.0, -d]):
 		var out := 0.15 if zf == 0.0 else -0.15
 		var x := -hw + 2.5
 		while x < hw:
@@ -585,9 +595,11 @@ static func polideportivo(root: Node3D, town) -> void:
 	# puertas amarillas abiertas
 	for dx in [-9.0, 9.0]:
 		for side in [-1.0, 1.0]:
-			var leaf := L._box(root, Vector3(dx + side * 1.6, 1.3, 0.6), Vector3(1.1, 2.6, 0.06), yellow)
+			var leaf := L._box(root, Vector3(dx + side * 1.6, 1.3, 0.6), Vector3(1.1, 2.6, 0.06),
+				_m(Color(0.45, 0.06, 0.05), 0.5) if skinned else yellow)
 			leaf.rotation.y = side * 1.35
-		L._box(root, Vector3(dx, 2.75, 0.1), Vector3(2.4, 0.3, 0.2), yellow)
+		if not skinned:
+			L._box(root, Vector3(dx, 2.75, 0.1), Vector3(2.4, 0.3, 0.2), yellow)
 	var plaque := L._box(root, Vector3(0, 3.4, 0.08), Vector3(5.5, 0.6, 0.05), _m(Color(0.15, 0.25, 0.55), 0.5))
 	L._label(plaque, "POLIDEPORTIVO MUNICIPAL", Vector3(0, 0, 0.04), 64, Color.WHITE, 0.0055)
 	# tejado a dos aguas (cumbrera a lo largo)
@@ -604,13 +616,14 @@ static func polideportivo(root: Node3D, town) -> void:
 		var nx := 1.0 if x > 0 else -1.0
 		town._tri(st, [Vector3(x, h, 0), Vector3(x, h, -d), Vector3(x, ridge, -d * 0.5)], [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO],
 			Vector3(nx, 0, 0), Vector2.ZERO, Color.WHITE)
-	var roof := MeshInstance3D.new()
-	roof.mesh = st.commit()
-	roof.material_override = roof_mat
-	root.add_child(roof)
-	# aletas de hormigón en el testero oeste (local +X)
-	for k in 5:
-		L._box(root, Vector3(hw + 0.6, (h + 1.5) * 0.5, -6.0 - k * 4.5), Vector3(1.2, h + 1.5, 0.3), concrete)
+	if not skinned:
+		var roof := MeshInstance3D.new()
+		roof.mesh = st.commit()
+		roof.material_override = roof_mat
+		root.add_child(roof)
+		# aletas de hormigón en el testero oeste (local +X)
+		for k in 5:
+			L._box(root, Vector3(hw + 0.6, (h + 1.5) * 0.5, -6.0 - k * 4.5), Vector3(1.2, h + 1.5, 0.3), concrete)
 	# ---- interior
 	var court := ShaderMaterial.new()
 	court.shader = COURT_SHADER
@@ -719,25 +732,30 @@ static func ayuntamiento(root: Node3D, town) -> void:
 	var w := 16.0
 	var d := 12.4
 	var h := 8.6
-	shell(root, town, {"w": w, "d": d, "h": h, "kind": 3, "style": 1, "tint": Color(0.8, 0.75, 0.65), "seed": 11})
+	shell(root, town, {"w": w, "d": d, "h": h, "kind": 3, "style": 1, "tint": Color(0.8, 0.75, 0.65), "seed": 11,
+		"skin": "skin_ayuntamiento"})
+	var skinned: bool = root.get_meta("skinned", false)
 	var stone := _soft(town, Color(0.75, 0.71, 0.63), 0.85, 1.0)
 	var iron := _m(Color(0.05, 0.05, 0.05), 0.5, 0.5)
 	var wood := _m(Color(0.30, 0.17, 0.08), 0.6)
 	# puerta principal, escalinata e impostas
-	L._box(root, Vector3(0, 1.5, 0.05), Vector3(1.7, 3.0, 0.12), wood)
-	L._box(root, Vector3(0, 1.5, 0.08), Vector3(2.2, 3.4, 0.06), stone)
+	if not skinned:
+		L._box(root, Vector3(0, 1.5, 0.05), Vector3(1.7, 3.0, 0.12), wood)
+		L._box(root, Vector3(0, 1.5, 0.08), Vector3(2.2, 3.4, 0.06), stone)
 	for k in 3:
 		L._box(root, Vector3(0, 0.08 + k * 0.16, 1.4 - k * 0.4), Vector3(6.0 - k * 1.2, 0.16, 0.8 + k * 0.0), stone, true)
-	L._box(root, Vector3(0, h - 0.25, 0.15), Vector3(w + 0.4, 0.4, 0.4), stone)
-	L._box(root, Vector3(0, 3.3, 0.12), Vector3(w, 0.2, 0.25), stone)
-	# balcón corrido con barandilla y reposteros con escudos
-	L._box(root, Vector3(0, 3.45, 0.55), Vector3(w - 1.0, 0.15, 1.0), stone)
-	L._box(root, Vector3(0, 4.45, 1.03), Vector3(w - 1.0, 0.05, 0.05), iron)
-	for k in 40:
-		L._box(root, Vector3(-w * 0.5 + 0.6 + k * 0.38, 3.95, 1.03), Vector3(0.025, 1.0, 0.025), iron)
+	if not skinned:
+		L._box(root, Vector3(0, h - 0.25, 0.15), Vector3(w + 0.4, 0.4, 0.4), stone)
+		L._box(root, Vector3(0, 3.3, 0.12), Vector3(w, 0.2, 0.25), stone)
+		# balcón corrido con barandilla y reposteros con escudos
+		L._box(root, Vector3(0, 3.45, 0.55), Vector3(w - 1.0, 0.15, 1.0), stone)
+		L._box(root, Vector3(0, 4.45, 1.03), Vector3(w - 1.0, 0.05, 0.05), iron)
+		for k in 40:
+			L._box(root, Vector3(-w * 0.5 + 0.6 + k * 0.38, 3.95, 1.03), Vector3(0.025, 1.0, 0.025), iron)
 	var banner_mat := _m(Color(0.95, 0.93, 0.86), 0.9)
 	var shield_cols := [Color(0.85, 0.15, 0.1), Color(0.95, 0.8, 0.1), Color(0.15, 0.35, 0.75), Color(0.2, 0.55, 0.25)]
-	for bx in [-4.6, 0.0, 4.6]:
+	# (la foto real no tiene reposteros: solo se ponen en la versión procedural)
+	for bx in ([] if skinned else [-4.6, 0.0, 4.6]):
 		var ban := L._box(root, Vector3(bx, 3.95, 1.06), Vector3(4.2, 0.9, 0.02), banner_mat)
 		if bx == 0.0:
 			L._label(ban, "GUADALIX DE LA SIERRA", Vector3(0, 0, 0.02), 44, Color(0.5, 0.1, 0.05), 0.0045)
@@ -754,8 +772,9 @@ static func ayuntamiento(root: Node3D, town) -> void:
 		L._cyl(pole, Vector3(0, 0.9, 0), 0.02, 0.02, 1.8, iron)
 		L._box(pole, Vector3(0.0, 1.45, 0.45), Vector3(0.02, 0.6, 0.85), _m(flags[k][0], 0.8))
 		L._box(pole, Vector3(0.0, 1.45, 0.45), Vector3(0.03, 0.2, 0.85), _m(flags[k][1], 0.8))
-	# espadaña con reloj y campana sobre el tejado
+	# espadaña con reloj y campana sobre el tejado (la de Blender ya la lleva)
 	var bt := Node3D.new()
+	bt.visible = not skinned
 	bt.position = Vector3(0, h + 0.8, -2.2)
 	root.add_child(bt)
 	L._box(bt, Vector3(0, 0, 0), Vector3(2.4, 0.4, 2.0), stone)
@@ -778,12 +797,12 @@ static func ayuntamiento(root: Node3D, town) -> void:
 	L._box(bt, Vector3(0, 1.8, 0.9), Vector3(0.03, 0.3, 0.01), iron)
 	L._cyl(bt, Vector3(0, 0.9, 0), 0.12, 0.38, 0.6, _m(Color(0.55, 0.42, 0.2), 0.3, 1.0))
 	# placa y farolas de pared
-	var plq := L._box(root, Vector3(0, 3.0, 0.11), Vector3(2.6, 0.32, 0.04), stone)
+	var plq := L._box(root, Vector3(0, 3.11, 0.19) if skinned else Vector3(0, 3.0, 0.11), Vector3(2.4, 0.2, 0.04), stone)
 	L._label(plq, "AYUNTAMIENTO", Vector3(0, 0, 0.03), 44, Color(0.25, 0.2, 0.15), 0.0045)
-	for lx in [-3.0, 3.0]:
+	for lx in ([-7.35, 7.35] if skinned else [-3.0, 3.0]):
 		var lan := MeshInstance3D.new()
 		lan.mesh = town._lantern_mesh()
-		lan.position = Vector3(lx, 4.9, 0.6)
+		lan.position = Vector3(lx, 5.3, 0.4) if skinned else Vector3(lx, 4.9, 0.6)
 		lan.set_surface_override_material(0, town.glass_mat)
 		lan.set_surface_override_material(1, iron)
 		root.add_child(lan)
@@ -1177,6 +1196,9 @@ static func casa_wawa(root: Node3D, town) -> void:
 static func iglesia(root: Node3D, town) -> void:
 	var w := 16.0
 	var d := 40.0
+	if Props.instance("iglesia", root) != null:
+		_iglesia_colision(root)
+		return
 	var granite := _soft(town, Color(0.62, 0.6, 0.56), 0.95, 0.9)
 	var dark := _soft(town, Color(0.42, 0.4, 0.37), 0.95, 0.9)
 	var tile := _m(Color(0.55, 0.3, 0.2), 0.8)
@@ -1262,5 +1284,37 @@ static func iglesia(root: Node3D, town) -> void:
 	lamp.light_energy = 1.6
 	lamp.omni_range = 9.0
 	lamp.position = Vector3(3.5, 5.6, 1.2)
+	root.add_child(lamp)
+	root.set_meta("altar_spot", Vector3(3.5, 0.0, 7.0))
+
+
+## Colisión de la iglesia modelada en Blender (misma planta: torre 7x7 a la izquierda de los pies,
+## cuerpo de los pies, nave de 16 m, contrafuertes y cabecera).
+static func _iglesia_colision(root: Node3D) -> void:
+	var boxes := [
+		[Vector3(-4.5, 13.0, -3.5), Vector3(7.0, 26.0, 7.0)],
+		[Vector3(3.5, 6.0, -3.5), Vector3(9.0, 12.0, 7.0)],
+		[Vector3(0.0, 6.0, -21.5), Vector3(16.0, 12.0, 29.0)],
+		[Vector3(0.0, 5.5, -38.0), Vector3(13.0, 11.0, 5.0)],
+	]
+	for u in [1.2, 8.7, 23.0, 28.8]:
+		boxes.append([Vector3(8.6, 4.5, -7.0 - u), Vector3(1.2, 9.0, 1.1)])
+		boxes.append([Vector3(-8.6, 4.5, -36.0 + u), Vector3(1.2, 9.0, 1.1)])
+	boxes.append([Vector3(8.6, 4.5, -7.0 - 17.4), Vector3(1.2, 9.0, 1.1)])
+	boxes.append([Vector3(-8.6, 4.5, -36.0 + 16.2), Vector3(1.2, 9.0, 1.1)])
+	for b in boxes:
+		var body := StaticBody3D.new()
+		body.position = b[0]
+		root.add_child(body)
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = b[1]
+		cs.shape = sh
+		body.add_child(cs)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.75, 0.45)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 9.0
+	lamp.position = Vector3(-4.5, 4.6, 1.4)
 	root.add_child(lamp)
 	root.set_meta("altar_spot", Vector3(3.5, 0.0, 7.0))

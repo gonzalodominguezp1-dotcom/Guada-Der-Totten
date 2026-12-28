@@ -19,10 +19,19 @@ func cam(pos: Vector3, target: Vector3, space: String):
 		ref = b
 	elif space.begins_with("lamp"):
 		ref = main.town.lamps[int(space.substr(4))]["light"].get_parent()
+	elif space == "tanatorio":
+		var tn = main.town.tanatorio
+		if main.current_level != tn:
+			main._set_level(tn)
+		ref = tn.find_child("Edificio", true, false)
 	elif main.town.landmark_nodes.has(space):
 		ref = main.town.landmark_nodes[space]
 	var cp: Vector3 = ref.to_global(pos) if ref else pos
 	var tg: Vector3 = ref.to_global(target) if ref else target
+	if ref == null and space == "world":
+		var gyv: float = main.town.gy(Vector2(cp.x, cp.z))
+		cp.y += gyv
+		tg.y += gyv
 	p.global_position = cp - Vector3(0, 1.65, 0)
 	var to: Vector3 = tg - cp
 	p.rotation.y = atan2(-to.x, -to.z)

@@ -280,7 +280,8 @@ func _edificio() -> void:
 	lining.set_shader_parameter("dado_h", 1.1)
 	Interiors.shell(casco, town, {"w": w, "d": d, "h": 4.6, "kind": 0, "style": 1, "tint": Color(0.86, 0.8, 0.68),
 		"seed": 2, "windows": false, "lining": lining, "ceil_h": 3.2,
-		"doors": [{"face": "front", "t0": w * 0.5 - 1.2, "t1": w * 0.5 + 1.2, "h": 2.7}]})
+		"doors": [{"face": "front", "t0": w * 0.5 - 1.2, "t1": w * 0.5 + 1.2, "h": 2.7}], "skin": "skin_tanatorio"})
+	var skinned: bool = casco.get_meta("skinned", false)
 	var marble := ShaderMaterial.new()
 	marble.shader = FLOOR_SHADER
 	marble.set_shader_parameter("noise_tex", town.noise_tex)
@@ -304,9 +305,11 @@ func _edificio() -> void:
 	# porche con columnas y tejado de teja
 	var post := _m(Color(0.88, 0.84, 0.75))
 	for x in [-w * 0.5 + 0.4, -1.8, 1.8, w * 0.5 - 0.4]:
-		_static_box(casco, Vector3(x, 1.5, 4.0), Vector3(0.4, 3.0, 0.4), post)
-	L._box(casco, Vector3(0, 3.1, 2.15), Vector3(w + 0.4, 0.25, 4.6), post)
+		_static_box(casco, Vector3(x, 1.5, 4.0), Vector3(0.4, 3.0, 0.4), null if skinned else post)
+	if not skinned:
+		L._box(casco, Vector3(0, 3.1, 2.15), Vector3(w + 0.4, 0.25, 4.6), post)
 	var roof := MeshInstance3D.new()
+	roof.visible = not skinned
 	var rb := BoxMesh.new()
 	rb.size = Vector3(w + 1.0, 0.18, 5.2)
 	roof.mesh = rb
@@ -315,7 +318,7 @@ func _edificio() -> void:
 	roof.rotation.x = 0.22
 	casco.add_child(roof)
 	_plane(casco, Vector3(0, 0.03, 2.2), Vector2(w, 4.4), marble)
-	var plaque := L._box(casco, Vector3(0, 3.0, 0.42), Vector3(2.4, 0.3, 0.05), stone)
+	var plaque := L._box(casco, Vector3(0, 3.95, 0.04) if skinned else Vector3(0, 3.0, 0.42), Vector3(2.4, 0.3, 0.05), stone)
 	L._label(plaque, "TANATORIO", Vector3(0, 0, 0.03), 44, Color(0.2, 0.15, 0.1), 0.0045)
 	# ---- interior: sala sobria, bancos, flores y luz tenue
 	var wood := _soft(Color(0.28, 0.17, 0.1), 0.6, 2.0)
