@@ -136,17 +136,49 @@ func _run() -> void:
 	for z in zs:
 		z.queue_free()
 
-	# 0a · armas nuevas (modelos CC0 y disparos grabados)
-	title.text = "ARMAS NUEVAS"
-	for id in ["ak", "subfusil", "corredera", "francotirador", "pistola_auto"]:
-		p.give_weapon(id)
-		p._equip(p.weapons.find(id), false)
-		sub.text = load("res://scripts/weapons.gd").data(id)["name"]
-		await _secs(0.7)
+	# 0a · Cañón de Zurraspa y ventana de la Calle Artes 22 → pepino
+	title.text = "PREPARATIVOS"
+	sub.text = "El Cañón de Zurraspa (arma maravilla de la caja)"
+	p.give_weapon("zurraspa")
+	p._equip(p.weapons.find("zurraspa"), false)
+	await _secs(2.0)
+	var win = get_first_node_in_group("ee_window")
+	if win:
+		var wn: Vector3 = win.global_transform.basis.z
+		await _cut("EL PEPINO", "Calle Artes 22: con la Zurraspa la ventana brilla... dale un chorro",
+			win.global_position + wn * 6.0 - Vector3.UP * 1.4, win.global_position)
+		await _secs(2.0)
 		p.shoot()
-		await _secs(0.5)
-		p.shoot()
-		await _secs(0.4)
+		await _secs(0.3)
+		win.take_hit(10.0, win.global_position, p)
+		await _secs(2.5)
+		for pk in get_nodes_in_group("parts"):
+			if is_instance_valid(pk) and pk.global_position.distance_to(win.global_position) < 12.0:
+				_put(pk.global_position + wn * 1.5 - Vector3.UP * 0.2, pk.global_position)
+				await _secs(1.0)
+		main.parts["pepino"] = true
+		sub.text = "¡Pepino conseguido!"
+		await _secs(1.5)
+	# 0b · portal del instituto → Pack-a-Punch del tanatorio → Zurraspa Dorada
+	var pin = t.portal_instituto
+	if pin:
+		await _cut("EL PORTAL", "Vestíbulo del instituto: se enciende pagando y lleva al tanatorio",
+			pin.global_transform * Vector3(0, 0.2, 4.0), pin.global_position + Vector3.UP * 1.5)
+		await _secs(3.0)
+	var pap = null
+	for n in get_nodes_in_group("interactables"):
+		if n.get_script() == load("res://scripts/pack_a_punch.gd"):
+			pap = n
+	if pap:
+		await _cut("PACK-A-PUNCH", "En el tanatorio: mejora la Zurraspa", pap.global_transform * Vector3(0, 0.2, 3.0),
+			pap.global_position + Vector3.UP * 1.1, t.tanatorio)
+		await _secs(1.5)
+		p.points = 50000
+		pap.interact(p)
+		await _secs(4.0)
+		pap.interact(p)
+		sub.text = "Zurraspa Dorada (zurraspa_pap)"
+		await _secs(2.5)
 
 	# 0b · Skatepark: calzoncillo del colega, estatua del culo y pepino
 	var sp = t.skatepark
@@ -162,7 +194,8 @@ func _run() -> void:
 		npc.interact(p)
 		await _secs(2.0)
 	main.parts["pepino"] = true
-	p.give_weapon("zurraspa_pap")
+	if not p.has_weapon("zurraspa_pap"):
+		p.give_weapon("zurraspa_pap")
 	p._equip(p.weapons.find("zurraspa_pap"), false)
 	await _secs(0.5)
 	var front: Vector3 = sp.statue.global_transform * Vector3(0, 0.2, 3.0)
