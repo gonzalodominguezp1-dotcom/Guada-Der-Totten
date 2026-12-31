@@ -150,6 +150,10 @@ arrancar (no hay escenas .tscn salvo main.tscn). Comunicación con el usuario en
   mundo a partir de la planta OSM; entrada en el lado más cercano a su plazuela, letrero `_juventud_sign`).
   Texturas procedurales con mapa de normales (sillería, ladrillo, bloque, mampostería, teja árabe, chapa, aplacado).
   Vídeo: `tests/showcase_buildings.gd`.
+- Objetos del easter egg en Blender: `python3 tools/blender_items.py assets/props [id]` → `item_<id>.glb` (vino, leche,
+  ojo, bandera, vaca_juguete/patetica/sagrada, pepino, tele, cubata) y `cabina.glb` (cabina telefónica de los 80-90,
+  rótulo "TELÉFONO" sin marcas). `QuestItems.model()` y `Weapons.part_model()` (pepino, tele) los usan si existen
+  (escala de las vacas en `QuestItems.BLENDER_SCALE`); PhoneBooth y Cubata ocultan sus cajas y ponen el GLB.
 - Edificios reales: huellas del Catastro (INSPIRE Buildings de Guadalix, municipio 28067, `data/catastro_BU_28067.zip`,
   fuente: Dirección General del Catastro) con plantas de las "buildingpart". Los edificios de OSM se quedan (tienen
   nombres) y se quitan las huellas del Catastro que caen encima. Con `--catastro` NO se inventan casas (`fill_houses`).

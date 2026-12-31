@@ -1290,6 +1290,15 @@ static func _shotgun_hands(root: Node3D) -> void:
 static func part_model(id: String, s := 1.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = id
+	# pepino y tele de tubo modelados en Blender (tools/blender_items.py)
+	if id in ["pepino", "tele"]:
+		var pm := Props.mesh("item_" + id)
+		if pm:
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			mi.scale = Vector3.ONE * s
+			root.add_child(mi)
+			return root
 	match id:
 		"calzoncillo":
 			_box(root, Vector3(0.34, 0.05, 0.22) * s, Vector3(0, 0.1, 0) * s, "elastic")

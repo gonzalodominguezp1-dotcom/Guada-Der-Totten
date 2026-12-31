@@ -243,6 +243,12 @@ class Cubata extends StaticBody3D:
 		s.position = Vector3(0.015, 0.16, 0)
 		s.rotation.z = -0.25
 		add_child(s)
+		# cubata de Blender (tools/blender_items.py)
+		if Props.mesh("item_cubata"):
+			for c in get_children():
+				if c is MeshInstance3D:
+					c.visible = false
+			Props.instance("item_cubata", self)
 
 	func can_interact(player) -> bool:
 		return player.global_position.distance_to(global_position) < 1.6

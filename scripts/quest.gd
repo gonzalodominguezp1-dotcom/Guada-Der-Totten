@@ -536,6 +536,12 @@ class PhoneBooth extends StaticBody3D:
 		cs.shape = bs
 		cs.position.y = 1.2
 		add_child(cs)
+		# cabina de Blender (tools/blender_items.py): oculta la de cajas
+		if Props.mesh("cabina"):
+			for c in get_children():
+				if c is MeshInstance3D or c is Label3D:
+					c.visible = false
+			Props.instance("cabina", self)
 		lamp = OmniLight3D.new()
 		lamp.light_color = Color(0.5, 1.0, 0.6)
 		lamp.omni_range = 4.0

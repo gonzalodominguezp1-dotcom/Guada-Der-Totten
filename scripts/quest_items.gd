@@ -80,9 +80,25 @@ static func _cyl(p: Node3D, r: float, h: float, pos: Vector3, m: Material, rot :
 	return mi
 
 
+## Escala de cada objeto modelado en Blender (tools/blender_items.py) respecto a su GLB.
+const BLENDER_SCALE := {"vaca_juguete": 0.22, "vaca_patetica": 0.55, "vaca_sagrada": 0.6}
+
+
 static func model(id: String, s := 1.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = id
+	var pm := Props.mesh("item_" + id)
+	if pm:
+		var mi := MeshInstance3D.new()
+		mi.mesh = pm
+		var k: float = BLENDER_SCALE.get(id, 1.0)
+		mi.scale = Vector3.ONE * k
+		root.add_child(mi)
+		if id == "vaca_sagrada":
+			_halo(root, k, 0.85 * k)
+		if s != 1.0:
+			root.scale = Vector3(s, s, s)
+		return root
 	match id:
 		"leche":
 			_carton(root)
@@ -198,3 +214,21 @@ static func _cow(root: Node3D, s: float, base: Color, spot: Color, sad: bool, ho
 		l.omni_range = 4.0
 		l.position = Vector3(0, s * 1.2, 0)
 		root.add_child(l)
+
+
+## Aureola y luz de la vaca sagrada (versión de Blender).
+static func _halo(root: Node3D, s: float, hy: float) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.16 * s
+	tm.outer_radius = 0.2 * s
+	ring.mesh = tm
+	ring.material_override = _m(Color(1.0, 0.95, 0.6), 0.2, 0.8, 3.0)
+	ring.position = Vector3(0, hy + 0.4 * s, -0.58 * s)
+	root.add_child(ring)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.85, 0.4)
+	l.light_energy = 1.5
+	l.omni_range = 4.0
+	l.position = Vector3(0, s * 1.2, 0)
+	root.add_child(l)
